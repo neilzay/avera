@@ -4068,14 +4068,6 @@ end
                     task.wait(1)
                   end
 
-                  if findFirstChild5.Parent and humanoidRootPart5.Parent then
-                    findFirstChild5:PivotTo(humanoidRootPart5.CFrame)
-                  end
-                  if primary and primary.Parent then
-                    primary.Anchored = false
-                  end
-                  zeroVelocity(findFirstChild5)
-
                   CountdownLabel.Visible = false
                   return
                 end
@@ -4089,25 +4081,39 @@ end
                   return
                 else
                   local findFirstChild6 = workspace.Vehicles:FindFirstChild(v90)
-                  local _, _, humanoid4 = waitForCharacter()
+                  local _, hrp4, humanoid4 = waitForCharacter()
                   local driveSeat2 = findFirstChild6 and findFirstChild6:FindFirstChild("DriveSeat")
+                  local primary = ensureVehiclePrimaryPart(findFirstChild6)
 
-                  if findFirstChild6.PrimaryPart then
-                    findFirstChild6.PrimaryPart.Anchored = false
+                  if primary and primary.Parent then
+                    primary.Anchored = true
+                  end
+                  zeroVelocity(findFirstChild6)
+
+                  if hrp4 then
+                    zeroVelocity(hrp4)
+                    hrp4.Anchored = false
                   end
 
                   if humanoid4 and driveSeat2 then
+                    humanoid4.PlatformStand = false
                     pcall(function()
                       driveSeat2:Sit(humanoid4)
                     end)
                     local t0 = os.clock()
-                    while humanoid4.SeatPart ~= driveSeat2 and (os.clock() - t0) < 0.5 do
+                    while humanoid4.SeatPart ~= driveSeat2 and (os.clock() - t0) < 1.5 do
                       pcall(function()
                         driveSeat2:Sit(humanoid4)
                       end)
                       task.wait(0.05)
                     end
+                    task.wait(0.15)
                   end
+
+                  if primary and primary.Parent then
+                    primary.Anchored = false
+                  end
+                  zeroVelocity(findFirstChild6)
 
                   return
                 end
@@ -4312,27 +4318,31 @@ end
                     end
                   end
 
-                  v225.PlatformStand = true
-
                   local findFirstChild7 = workspace.Vehicles:FindFirstChild(v90)
                   if not findFirstChild7 then
                     warn("Vehicle not found.")
-                    v225.PlatformStand = false
                     return
                   end
 
+                  local driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
                   if not findFirstChild7.PrimaryPart then
-                    local driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
                     if not driveSeat3 then
-                      v225.PlatformStand = false
                       return
                     end
                     findFirstChild7.PrimaryPart = driveSeat3
                   end
 
+                  if driveSeat3 and v225.SeatPart ~= driveSeat3 then
+                    pcall(function()
+                      driveSeat3:Sit(v225)
+                    end)
+                    task.wait(0.1)
+                  end
+
                   if findFirstChild7.PrimaryPart then
                     findFirstChild7.PrimaryPart.Anchored = false
                   end
+                  zeroVelocity(findFirstChild7)
 
                   local getPivot = findFirstChild7:GetPivot()
                   local v226 = 4
@@ -4347,8 +4357,11 @@ end
                     local lerp2 = v227:Lerp(v228, v229)
 
                     findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
+                    zeroVelocity(findFirstChild7)
                     task.wait(0.1 + (math.random()) * 0.05)
                   end
+
+                  zeroVelocity(findFirstChild7)
 
                   for _, value8 in pairs(character9:GetDescendants()) do
                     if value8:IsA("BasePart") then
@@ -4356,8 +4369,7 @@ end
                     end
                   end
 
-                  v225.PlatformStand = false
-                  task.wait(0.1)
+                  task.wait(0.2)
 
                   game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
                   task.wait(0.2)
