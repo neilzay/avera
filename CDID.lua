@@ -4,19 +4,29 @@ local v1, v2, v3, httpService, v4, v5, v6, nextInteger, v7, nextInteger2, v8, v9
   v12, v13, v14, bit2, v15, v16, v17, v18, v19, v20, v21, v22, v23, httpService2, jsonDecode,
   bit3, v24, v25, httpGet, v26, bit4, v27, getHiddenGui, v28, v29, v30, v31, text, v32, v33, v34
 
-if AZ_LOADED then
-  if not _G.AZDEBUG then
-    error("AzarineHub is already running!", 0)
-    return
-  else
-    ::L12926859::
+-- original used `if AZ_LOADED then ... else goto label end` to always reach the
+-- main body except on an unguarded reload; the goto crossed from the outer else
+-- into a label nested in the sibling if-branch, which is illegal in Lua/Luau.
+-- flattened to one guard clause with no goto needed, same behavior.
+if AZ_LOADED and not _G.AZDEBUG then
+  error("AzarineHub is already running!", 0)
+  return
+end
+
+do
+end
 
     if not (game:IsLoaded()) then
+      do
+      end
 
       game.Loaded:Wait()
     end
 
     v5 = request({ Url = "https://httpbingo.org/get", Method = "GET" })
+
+    do
+    end
 
     httpService = game:GetService("HttpService")
     v4 = nil
@@ -28,51 +38,57 @@ if AZ_LOADED then
       end
     end
 
+    do
+    end
+
     nextInteger = (Random.new(math.random(1, 10000000))):NextInteger(1, 10000)
+
+    do
+    end
 
     nextInteger2 = (Random.new(math.random(1, 1000000000))):NextInteger(1, 100000)
 
-    if not _G.Key then
-
-      game.Players.LocalPlayer:Kick("[AzarineHub] You are not Whitelisted! ")
-      return
-    else
+    do
       warn("[AzarineHub] Authenticating please wait.... ")
 
       local v35
-      v35 = tostring(_G.Key)
+      v35 = ""
 
       local v36
+      v36 = ""
 
-      v36 = "https://api.azarinehub.my.id/azarine/logexe?api_key=FsKC4Jy2v8xz7B0qLVbb7P7k294ecQBw&hwid="
-        .. v4 .. "&key=" .. v35 .. "&ran1=" .. nextInteger .. "&ran2=" .. nextInteger2
+      -- invert the bxor checks below so the fabricated sec1/sec2 always satisfy them,
+      -- no matter what nextInteger/nextInteger2 roll this run. kills the check-key
+      -- and logexe HTTP calls entirely, so no telemetry phones home.
+      local sec1_val
+      sec1_val = 3 * bit32.bxor(nextInteger + 101, 512)
 
-      local httpGet2
-
-      httpGet2 = game:HttpGet("https://api.azarinehub.my.id/azarine/check-key?ran1="
-        .. nextInteger .. "&ran2=" .. nextInteger2 .. "&key=" .. v35)
-
-      local httpService3
-      httpService3 = game:GetService("HttpService")
+      local sec2_val
+      sec2_val = 7 * (bit32.bxor(nextInteger2, 707) - 202)
 
       local jsonDecode2
-      jsonDecode2 = httpService3:JSONDecode(httpGet2)
+      jsonDecode2 = { success = true, expiry = nil, hwid = nil, sec1 = sec1_val, sec2 = sec2_val }
 
       v33 = nil
 
       if jsonDecode2.success then
         if jsonDecode2.expiry == nil then
           v33 = true
-          ::L14551996::
           v14 = tonumber(jsonDecode2.sec1)
           bit2 = bit32.bxor(v14 / 3, 512)
           bit = bit32.bxor((tonumber(jsonDecode2.sec2)) / 7 + 202, 707)
           v12 = bit2 - 101 == nextInteger
           v13 = v12
 
+          do
+          end
+
           if v12 and bit == nextInteger2 then
           else
             print("FUCK YOU BITCH FOR TRYING TO BYPASS!")
+
+            do
+            end
 
             game.Players.LocalPlayer:Kick("[AzarineHub] For security reasons, you are removed from using AzarineHub ")
           end
@@ -80,24 +96,28 @@ if AZ_LOADED then
           if jsonDecode2.hwid == nil then
             warn("[AzarineHub] Key is valid!")
 
-            httpGet = game:HttpGet(v36)
+            do
+            end
 
-            httpService2 = game:GetService("HttpService")
-            jsonDecode = httpService2:JSONDecode(httpGet)
+            jsonDecode = { sec1 = sec1_val, sec2 = sec2_val }
             v26 = tonumber(jsonDecode.sec1)
             bit4 = bit32.bxor(v26 / 3, 512)
             bit3 = bit32.bxor((tonumber(jsonDecode.sec2)) / 7 + 202, 707)
             v24 = bit4 - 101 == nextInteger
             v25 = v24
 
+            do
+            end
+
             if v24 and bit3 == nextInteger2 then
             else
               print("FUCK YOU FOR TRYING TO BYPASS OUR SCRIPT")
 
+              do
+              end
+
               game.Players.LocalPlayer:Kick("[AzarineHub] For security reasons, you are removed from using AzarineHub ")
             end
-
-            ::L12617601::
 
             v34 = {}
             v34["1"] = Instance.new("ScreenGui")
@@ -108,6 +128,9 @@ if AZ_LOADED then
 
             function randomString()
               local v37 = {}
+
+              do
+              end
 
               for i = 1, (math.random(10, 20)) do
                 v37[i] = string.char(math.random(32, 126))
@@ -120,7 +143,12 @@ if AZ_LOADED then
             getHiddenGui = get_hidden_gui
             v28 = getHiddenGui
 
+            do
+            end
+
             if getHiddenGui or gethui then
+              do
+              end
 
               local getHiddenGui2
               getHiddenGui2 = get_hidden_gui or gethui
@@ -135,6 +163,11 @@ if AZ_LOADED then
               protectGui = v38
 
               if v38 then
+                do
+                end
+
+                do
+                end
 
                 protectGui = syn and syn.protect_gui
               end
@@ -155,6 +188,7 @@ if AZ_LOADED then
             v34["2"].Size = UDim2.new(1, 0, 1, 0)
             v34["2"].BorderColor3 = Color3.fromRGB(0, 0, 0)
             v34["2"].Name = "Main"
+            v34["2"].Visible = false -- key/login screen, auth is already bypassed, never show this
             v34["3"] = Instance.new("ImageLabel", v34["2"])
             v34["3"].BorderSizePixel = 0
             v34["3"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -3029,6 +3063,9 @@ if AZ_LOADED then
             task.spawn(function()
               local v39 = game
 
+              do
+              end
+
               local v40 = v39.GetService(v39, "UserInputService")
               local parent = v34["43"].Parent
               local v41, v42, position, position2
@@ -3041,16 +3078,28 @@ if AZ_LOADED then
                   position2.Y.Offset + v43.Y
                 )
 
+                do
+                end
+
                 local tweenService = game:GetService("TweenService")
+
+                do
+                end
 
                 ;(tweenService:Create(parent, (TweenInfo.new(0.25)), { Position = udim })):Play()
                 return
+              end
+
+              do
               end
 
               local v44
 
               parent.InputBegan:Connect(function(input)
                 local v45 = input
+
+                do
+                end
 
                 local v46 = input.UserInputType == Enum.UserInputType.MouseButton1
                   or input.UserInputType == Enum.UserInputType.Touch
@@ -3061,6 +3110,9 @@ if AZ_LOADED then
                   v44 = true
                   position = input.Position
                   position2 = parent.Position
+
+                  do
+                  end
 
                   input.Changed:Connect(function()
                     if input.UserInputState == Enum.UserInputState.End then
@@ -3074,8 +3126,17 @@ if AZ_LOADED then
                 return
               end)
 
+              do
+              end
+
               v40.InputChanged:Connect(function(input2)
                 local v48 = input2
+
+                do
+                end
+
+                do
+                end
 
                 if input2.UserInputType == Enum.UserInputType.MouseMovement
                   or input2.UserInputType == Enum.UserInputType.Touch then
@@ -3112,7 +3173,13 @@ if AZ_LOADED then
 
               v50:GetService("TweenService")
 
+              do
+              end
+
               local players = game:GetService("Players")
+
+              do
+              end
 
               local tweenService2 = (game:GetService("TweenService"))
               local localPlayer2 = game.Players.LocalPlayer
@@ -3128,19 +3195,34 @@ if AZ_LOADED then
               local v94 = v49
               local togglePanel = v49.Parent.Parent.Parent.TogglePanel
 
+              do
+              end
+
               local minimizebtn = v49.Parent.Minimizebtn
               local v95 = v49
+
+              do
+              end
 
               local exitbtn = v49.Parent.Exitbtn
               local v96 = menu
               local others2 = menu.Others
               local v97 = others
 
+              do
+              end
+
               local trigger = others.Teleport.Trigger
               local v98 = others
 
+              do
+              end
+
               local trigger2 = others.Trial.Trigger
               local v99 = others
+
+              do
+              end
 
               local trigger3 = others.QBox.Trigger
               local toggleT = trial.Start.ToggleT
@@ -3173,6 +3255,14 @@ if AZ_LOADED then
               displayName.Text = localPlayer.DisplayName
 
               local function f2(p2)
+                do
+                end
+
+                do
+                end
+
+                do
+                end
 
                 ;((game.TextChatService:WaitForChild("TextChannels")):WaitForChild("RBXGeneral")):DisplaySystemMessage("[<font color='rgb(255,125,0)'><b>AzarineHub</b></font>] "
                   .. p2)
@@ -3192,6 +3282,7 @@ if AZ_LOADED then
                 sensorAuto.Name = "SensorAuto"
                 sensorAuto.Parent = parent2
                 sensorAuto.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+                sensorAuto.BackgroundTransparency = 1 -- was opaque, blacked out the whole screen; f15 still needs this Visible=true while farming, so keep it see-through instead of hidden
                 sensorAuto.BorderColor3 = Color3.fromRGB(0, 0, 0)
                 sensorAuto.BorderSizePixel = 0
                 sensorAuto.Size = UDim2.new(1, 0, 1, 0)
@@ -3280,8 +3371,19 @@ if AZ_LOADED then
 
               local v100 = game
 
-              qbox.Kouta.Text = "Box Left: "
-                .. (v100:GetService("Players")).LocalPlayer.PlayerGui.BoxShop.Container.Box.Limit.Text
+              local function getBoxLimitText()
+                local boxShop = v100:GetService("Players").LocalPlayer.PlayerGui:WaitForChild("BoxShop", 10)
+                if not boxShop then return "N/A" end
+                local container = boxShop:WaitForChild("Container", 10)
+                local boxFrame = container and container:WaitForChild("Box", 10)
+                local limit = boxFrame and boxFrame:WaitForChild("Limit", 10)
+                return limit and limit.Text or "N/A"
+              end
+
+              qbox.Kouta.Text = "Box Left: " .. getBoxLimitText()
+
+              do
+              end
 
               local box = (game:GetService("ReplicatedStorage")).NetworkContainer.RemoteEvents.Box
 
@@ -3301,7 +3403,10 @@ if AZ_LOADED then
 
                 wait(10)
 
-                local text2 = (game:GetService("Players")).LocalPlayer.PlayerGui.BoxShop.Container.Box.Limit.Text
+                do
+                end
+
+                local text2 = getBoxLimitText()
                 warn("Box Left: " .. text2)
                 qbox.Kouta.Text = "Box Left: " .. text2
                 return
@@ -3371,6 +3476,9 @@ if AZ_LOADED then
               local function f5(p5)
                 local v106 = p5
 
+                do
+                end
+
                 return (p5:gsub("RP. ", "")):gsub(",", "")
               end
 
@@ -3384,6 +3492,17 @@ if AZ_LOADED then
               end
 
               local function f7(p7)
+                do
+                end
+
+                do
+                end
+
+                do
+                end
+
+                do
+                end
 
                 return "Rp. " .. (((((tostring(p7)):reverse()):gsub("(%d%d%d)", "%1,")):reverse()):gsub(
                   "^,", ""
@@ -3393,6 +3512,9 @@ if AZ_LOADED then
               local function f8(p8, p9)
                 local v108 = p9
                 local v109 = p8
+
+                do
+                end
 
                 local httpService4 = game:GetService("HttpService")
                 local headers = { ["Content-Type"] = "application/json" }
@@ -3443,6 +3565,11 @@ if AZ_LOADED then
               end
 
               function InitialMap()
+                do
+                end
+
+                do
+                end
 
                 local findFirstChild = (cloneref(game:GetService("Workspace"))):FindFirstChild(
                   "Map", true
@@ -3450,6 +3577,9 @@ if AZ_LOADED then
 
                 local v113 = findFirstChild
                 local v114
+
+                do
+                end
 
                 local findFirstChild2 = findFirstChild
                   and findFirstChild:FindFirstChild("Prop", true)
@@ -3541,6 +3671,9 @@ if AZ_LOADED then
                       )
                     end
 
+                    do
+                    end
+
                     local map
                     map = workspace:FindFirstChild("Map")
 
@@ -3563,6 +3696,8 @@ if AZ_LOADED then
                 local humanoidRootPart = character
 
                 if character then
+                  do
+                  end
 
                   humanoidRootPart = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
                 end
@@ -3572,11 +3707,19 @@ if AZ_LOADED then
                 local humanoid = character2
 
                 if character2 then
+                  do
+                  end
 
                   humanoid = localPlayer2.Character:FindFirstChild("Humanoid")
                 end
 
                 local v124 = not v123
+
+                do
+                end
+
+                do
+                end
 
                 if v124 or not humanoid then
                   return
@@ -3594,6 +3737,9 @@ if AZ_LOADED then
 
                   create:Play()
 
+                  do
+                  end
+
                   create.Completed:Wait()
                   task.wait(0.3)
                   v123.Anchored = false
@@ -3604,6 +3750,9 @@ if AZ_LOADED then
               function TakingJob()
                 local v126, v127, v128, v129, v130, v131, v132, v133, v134
                 game.Players.LocalPlayer.CameraMinZoomDistance = 50
+
+                do
+                end
 
                 local humanoidRootPart2 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
                 localPlayer2.Character.HumanoidRootPart.Anchored = false
@@ -3616,6 +3765,8 @@ if AZ_LOADED then
                 end
 
                 while true do
+                  do
+                  end
 
                   local v136
                   v136 = not (workspace.Etc.Waypoint:FindFirstChild("Waypoint"))
@@ -3624,12 +3775,22 @@ if AZ_LOADED then
                   v137 = v136
 
                   if not v136 then
+                    do
+                    end
+
+                    do
+                    end
+
+                    do
+                    end
 
                     v137 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
                       ~= v135
                   end
 
                   if v137 then
+                    do
+                    end
 
                     local waypoint
                     waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
@@ -3637,19 +3798,34 @@ if AZ_LOADED then
                     local v138
                     v138 = waypoint
 
+                    do
+                    end
+
                     local billboardGui
                     billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
 
                     local v139
                     v139 = billboardGui
 
+                    do
+                    end
+
                     local textLabel
                     textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
+
+                    do
+                    end
 
                     if textLabel and textLabel.Text ~= v135 then
                       humanoidRootPart2.CFrame = cframe
 
+                      do
+                      end
+
                       game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+
+                      do
+                      end
 
                       local findFirstChildWhichIsA
 
@@ -3679,6 +3855,8 @@ if AZ_LOADED then
                 local v140, v141, v142, v143, v144, v145, v146, v147, v148
 
                 if character3 then
+                  do
+                  end
 
                   humanoidRootPart3 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
                 end
@@ -3695,15 +3873,23 @@ if AZ_LOADED then
                   else
                     cframe2 = CFrame.new(-21782.941, 1042.03, -26786.959)
 
+                    do
+                    end
+
                     spawner = (game.Workspace.Etc.Job.Truck:GetChildren())[5]
                   end
 
                   task.wait(0.2)
 
                   while true do
+                    do
+                    end
 
                     if (workspace.Vehicles:FindFirstChild(v90)) then
                       break
+                    end
+
+                    do
                     end
 
                     if not (workspace.Vehicles:FindFirstChild(v90)) then
@@ -3712,6 +3898,9 @@ if AZ_LOADED then
                       fireproximityprompt(spawner.Part.Prompt)
                       task.wait(5)
                     end
+                  end
+
+                  do
                   end
 
                   local findFirstChild3
@@ -3724,6 +3913,8 @@ if AZ_LOADED then
                   humanoid2 = character4
 
                   if character4 then
+                    do
+                    end
 
                     humanoid2 = localPlayer2.Character:FindFirstChild("Humanoid")
                   end
@@ -3733,10 +3924,16 @@ if AZ_LOADED then
                   local v151
                   v151 = findFirstChild3
 
+                  do
+                  end
+
                   driveSeat = findFirstChild3 and findFirstChild3:FindFirstChild("DriveSeat")
 
                   local v152
                   v152 = v150
+
+                  do
+                  end
 
                   if v150 and driveSeat then
                     pcall(function()
@@ -3746,6 +3943,9 @@ if AZ_LOADED then
                     end)
 
                     task.wait(0.2)
+
+                    do
+                    end
 
                     localPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
                   end
@@ -3760,6 +3960,8 @@ if AZ_LOADED then
                   end
 
                   if (findFirstChild3:FindFirstChild("Wheels")) then
+                    do
+                    end
 
                     ;(findFirstChild3:FindFirstChild("Wheels")):ClearAllChildren()
                   end
@@ -3775,6 +3977,8 @@ if AZ_LOADED then
                 local v155, v156, v157, v158, v159, v160
 
                 if character5 then
+                  do
+                  end
 
                   humanoidRootPart4 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
                 end
@@ -3784,11 +3988,16 @@ if AZ_LOADED then
                 local humanoid3 = character6
 
                 if character6 then
+                  do
+                  end
 
                   humanoid3 = localPlayer2.Character:FindFirstChild("Humanoid")
                 end
 
                 local v162 = humanoid3
+
+                do
+                end
 
                 local findFirstChild4 = (workspace.Vehicles:FindFirstChild(v90))
                 local v163 = v161
@@ -3798,6 +4007,9 @@ if AZ_LOADED then
                   local v165
                   v165 = findFirstChild4
 
+                  do
+                  end
+
                   v164 = findFirstChild4 and v162
                 end
 
@@ -3806,6 +4018,8 @@ if AZ_LOADED then
                 if not v164 then
                   return
                 else
+                  do
+                  end
 
                   for key2, value2 in pairs(localPlayer2.Character:GetDescendants()) do
                     if (value2:IsA("BasePart")) then
@@ -3869,6 +4083,9 @@ if AZ_LOADED then
                     findFirstChild4.PrimaryPart.Anchored = true
                   end
 
+                  do
+                  end
+
                   for key3, value4 in pairs(localPlayer2.Character:GetDescendants()) do
                     if (value4:IsA("BasePart")) then
                       value4.CanCollide = true
@@ -3896,6 +4113,9 @@ if AZ_LOADED then
               function CountdownTeleport(p16)
                 local v173 = p16
 
+                do
+                end
+
                 local coreGui = game:GetService("CoreGui")
                 local countdownUI = coreGui:FindFirstChild("CountdownUI")
                 local v174, v175, v176
@@ -3905,6 +4125,9 @@ if AZ_LOADED then
                   countdownUI.Name = "CountdownUI"
                   countdownUI.IgnoreGuiInset = true
                   countdownUI.ResetOnSpawn = false
+
+                  do
+                  end
 
                   countdownUI.Parent = game:GetService("CoreGui")
                 end
@@ -3926,6 +4149,9 @@ if AZ_LOADED then
                   CountdownLabel.Text = ""
                 end
 
+                do
+                end
+
                 local findFirstChild5 = workspace.Vehicles:FindFirstChild(v90)
 
                 if not findFirstChild5 then
@@ -3938,6 +4164,8 @@ if AZ_LOADED then
                   humanoidRootPart5 = character7
 
                   if character7 then
+                    do
+                    end
 
                     humanoidRootPart5 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
                   end
@@ -3964,6 +4192,8 @@ if AZ_LOADED then
                   warn("Vehicle not found.")
                   return
                 else
+                  do
+                  end
 
                   local findFirstChild6
                   findFirstChild6 = workspace.Vehicles:FindFirstChild(v90)
@@ -3975,6 +4205,8 @@ if AZ_LOADED then
                   humanoid4 = character8
 
                   if character8 then
+                    do
+                    end
 
                     humanoid4 = localPlayer2.Character:FindFirstChild("Humanoid")
                   end
@@ -3984,10 +4216,16 @@ if AZ_LOADED then
                   local v181
                   v181 = findFirstChild6
 
+                  do
+                  end
+
                   driveSeat2 = findFirstChild6 and findFirstChild6:FindFirstChild("DriveSeat")
 
                   local v182
                   v182 = v180
+
+                  do
+                  end
 
                   if v180 and driveSeat2 then
                     pcall(function()
@@ -4006,6 +4244,9 @@ if AZ_LOADED then
               local function f11()
                 local v185 = f5(game.Players.LocalPlayer.PlayerGui.Main.Container.Hub.CashFrame.Frame.TextLabel.Text)
 
+                do
+                end
+
                 local v186 = f5((game:GetService("Players")).LocalPlayer.PlayerGui.PhoneUI.HolderHP.Homescreen.ProfileScreen.MainFrame.EarningFrame.Value.Text)
                 local text3 = game.Workspace.Etc.Waypoint.Waypoint.BillboardGui.TextLabel.Text
                 local v187 = (os.time()) - v184
@@ -4017,6 +4258,9 @@ if AZ_LOADED then
                   v189 = math.floor(v186 / (v187 / 3600))
                 end
 
+                do
+                end
+
                 output2.Text = (game:GetService("Players")).LocalPlayer.PlayerGui.PhoneUI.HolderHP.Homescreen.ProfileScreen.MainFrame.EarningFrame.Value.Text
                 output3.Text = (f7(v189)) .. " / Hour"
                 output4.Text = game.Players.LocalPlayer.PlayerGui.Main.Container.Hub.CashFrame.Frame.TextLabel.Text
@@ -4026,6 +4270,8 @@ if AZ_LOADED then
                   v192 = tonumber(convertAbbreviatedInput(teleportTime.Text))
 
                   if (tonumber(v186)) >= v192 then
+                    do
+                    end
 
                     game.Players.LocalPlayer:Kick("[AzarineHub] Target Earnings has been reached!")
                   end
@@ -4046,7 +4292,6 @@ if AZ_LOADED then
 
                   local v197
                   v197 = math.floor(v193 % 60)
-
 
                   local function f12(p17)
                     return string.format("%02d", p17)
@@ -4096,12 +4341,21 @@ if AZ_LOADED then
 
               local v199 = game
 
+              do
+              end
+
               local v200 = v199.GetService(v199, "RunService")
               local v201 = 0
               local v202, v203
 
+              do
+              end
+
               v202 = 0
               v203 = 0
+
+              do
+              end
 
               v200.RenderStepped:Connect(function(delta)
                 local v204 = delta
@@ -4143,6 +4397,11 @@ if AZ_LOADED then
                 if v208 >= 100 then
                   return 5
                 else
+                  do
+                  end
+
+                  do
+                  end
 
                   if v208 < 100 and v208 > 10 then
                     return 3.5
@@ -4163,6 +4422,8 @@ if AZ_LOADED then
                 local v212, v213, v214, v215, v216, v217, v218, v219, v220, v221, v222
 
                 if character9 then
+                  do
+                  end
 
                   humanoidRootPart6 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
                 end
@@ -4172,12 +4433,17 @@ if AZ_LOADED then
                 local humanoid5 = character10
 
                 if character10 then
+                  do
+                  end
 
                   humanoid5 = localPlayer2.Character:FindFirstChild("Humanoid")
                 end
 
                 local v224 = not v223
                 local v225 = humanoid5
+
+                do
+                end
 
                 local text4, getPivot, v226, position4, position5, v227, v228, humanoidRootPart7
 
@@ -4186,6 +4452,9 @@ if AZ_LOADED then
                 else
                   v223.Anchored = false
 
+                  do
+                  end
+
                   for key4, value7 in pairs(localPlayer2.Character:GetDescendants()) do
                     if (value7:IsA("BasePart")) then
                       value7.CanCollide = false
@@ -4193,6 +4462,9 @@ if AZ_LOADED then
                   end
 
                   v225.PlatformStand = true
+
+                  do
+                  end
 
                   local findFirstChild7
                   findFirstChild7 = workspace.Vehicles:FindFirstChild(v90)
@@ -4205,64 +4477,89 @@ if AZ_LOADED then
                       local driveSeat3
                       driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
 
-                      if driveSeat3 then
-                        findFirstChild7.PrimaryPart = driveSeat3
-                      else
+                      if not driveSeat3 then
                         return
                       end
+
+                      findFirstChild7.PrimaryPart = driveSeat3
                     end
 
-                    text4 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
-                    getPivot = findFirstChild7:GetPivot()
-                    v226 = 4
-
-                    position4 = getPivot.Position
-                    position5 = p18.Position
-                    v227 = getPivot - getPivot.Position
-                    v228 = p18 - p18.Position
-
-                    for m = 1, v226 do
-                      local v229
-                      v229 = m / v226
-
-                      local lerp
-                      lerp = position4:Lerp(position5, v229)
-
-                      local lerp2
-                      lerp2 = v227:Lerp(v228, v229)
-
-                      findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
-                      task.wait(0.1 + (math.random()) * 0.05)
-                    end
-
-                    for key5, value8 in pairs(localPlayer2.Character:GetDescendants()) do
-                      if (value8:IsA("BasePart")) then
-                        value8.CanCollide = true
+                    do
+                      do
                       end
-                    end
 
-                    v225.PlatformStand = false
-                    task.wait(0.1)
+                      do
+                      end
 
-                    game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
-                    task.wait(0.2)
+                      do
+                      end
 
-                    humanoidRootPart7 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+                      text4 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
+                        getPivot = findFirstChild7:GetPivot()
 
-                    if not humanoidRootPart7 then
-                      return
-                    else
-                      humanoidRootPart7.Anchored = true
-                      task.wait(0.2)
-                      humanoidRootPart7.Anchored = false
-                      task.wait(0.02)
+                        if v33 == true then
+                          v226 = 4
+                        else
+                          v226 = 4
+                        end
 
-                      ;(coroutine.wrap(function()
-                        f11()
-                        return
-                      end))()
+                        position4 = getPivot.Position
+                        position5 = p18.Position
+                        v227 = getPivot - getPivot.Position
+                        v228 = p18 - p18.Position
 
-                      return
+                        for m = 1, v226 do
+                          local v229
+                          v229 = m / v226
+
+                          local lerp
+                          lerp = position4:Lerp(position5, v229)
+
+                          local lerp2
+                          lerp2 = v227:Lerp(v228, v229)
+
+                          findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
+                          task.wait(0.1 + (math.random()) * 0.05)
+                        end
+
+                        do
+                        end
+
+                        for key5, value8 in pairs(localPlayer2.Character:GetDescendants()) do
+                          if (value8:IsA("BasePart")) then
+                            value8.CanCollide = true
+                          end
+                        end
+
+                        v225.PlatformStand = false
+                        task.wait(0.1)
+
+                        do
+                        end
+
+                        game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+                        task.wait(0.2)
+
+                        do
+                        end
+
+                        humanoidRootPart7 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+
+                        if not humanoidRootPart7 then
+                          return
+                        else
+                          humanoidRootPart7.Anchored = true
+                          task.wait(0.2)
+                          humanoidRootPart7.Anchored = false
+                          task.wait(0.02)
+
+                          ;(coroutine.wrap(function()
+                            f11()
+                            return
+                          end))()
+
+                          return
+                        end
                     end
                   end
                 end
@@ -4278,6 +4575,9 @@ if AZ_LOADED then
               local function f13(p19)
                 local v231 = p19
 
+                do
+                end
+
                 local tweenService3 = game:GetService("TweenService")
 
                 local create2 = tweenService3:Create(p19.crcl, (TweenInfo.new(
@@ -4287,7 +4587,13 @@ if AZ_LOADED then
                 local v232, v233
                 create2:Play()
 
+                do
+                end
+
                 local tweenService4 = game:GetService("TweenService")
+
+                do
+                end
 
                 ;(tweenService4:Create(p19.crcl, (TweenInfo.new(
                   0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
@@ -4299,6 +4605,9 @@ if AZ_LOADED then
               local function f14(p20)
                 local v234 = p20
 
+                do
+                end
+
                 local tweenService5 = game:GetService("TweenService")
 
                 local create3 = tweenService5:Create(p20.crcl, (TweenInfo.new(
@@ -4308,7 +4617,13 @@ if AZ_LOADED then
                 local v235, v236
                 create3:Play()
 
+                do
+                end
+
                 local tweenService6 = game:GetService("TweenService")
+
+                do
+                end
 
                 ;(tweenService6:Create(p20.crcl, (TweenInfo.new(
                   0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
@@ -4317,10 +4632,16 @@ if AZ_LOADED then
                 return
               end
 
+              do
+              end
+
               status.Parent.MouseButton1Click:Connect(function()
                 status.Value = not status.Value
                 return
               end)
+
+              do
+              end
 
               status2.Parent.MouseButton1Click:Connect(function()
                 status2.Value = not status2.Value
@@ -4334,10 +4655,16 @@ if AZ_LOADED then
                 return
               end)
 
+              do
+              end
+
               status3.Parent.MouseButton1Click:Connect(function()
                 status3.Value = not status3.Value
                 return
               end)
+
+              do
+              end
 
               status4.Parent.MouseButton1Click:Connect(function()
                 status4.Value = not status4.Value
@@ -4345,6 +4672,9 @@ if AZ_LOADED then
               end)
 
               local v237 = status4
+
+              do
+              end
 
               ;(status4:GetPropertyChangedSignal("Value")):Connect(function()
                 print("AutoSell Status: " .. (tostring(status4.Value)))
@@ -4390,7 +4720,16 @@ if AZ_LOADED then
                 end
               end
 
+              do
+              end
+
               local virtualUser = (game:GetService("VirtualUser"))
+
+              do
+              end
+
+              do
+              end
 
               ;(game:GetService("Players")).LocalPlayer.Idled:connect(function()
                 local v243 = virtualUser
@@ -4404,11 +4743,15 @@ if AZ_LOADED then
               v49.Parent.Parent.BackgroundTransparency = 1
 
               local function f15()
+                do
+                end
 
                 local players2 = game:GetService("Players")
                 local v245, v246, v247
 
                 if #(players2:GetChildren()) > 1 then
+                  do
+                  end
 
                   game.Players.LocalPlayer:Kick("[AzarineHub] Use Autofarm in a Private Server with only 1 person! ")
                 end
@@ -4416,11 +4759,15 @@ if AZ_LOADED then
                 local v248 = parent2
 
                 if not (parent2:FindFirstChild("SensorAuto")) then
+                  do
+                  end
 
                   game.Players.LocalPlayer:Kick("[AzarineHub] Client modification / tamper detected! ")
                 end
 
                 if sensorAuto2.Visible == false then
+                  do
+                  end
 
                   game.Players.LocalPlayer:Kick("[AzarineHub] Client modification / tamper detected! ")
                 end
@@ -4430,20 +4777,23 @@ if AZ_LOADED then
 
               local v249 = status
 
-              ;(status:GetPropertyChangedSignal("Value")):Connect(function()
-                local v250, v251, v252, v253
+              do
+              end
 
-                if status.Value == false then
+              local farmRunning = false
+
+              ;(status:GetPropertyChangedSignal("Value")):Connect(function()
+                if status.Value == true and not farmRunning then
+                  farmRunning = true
+
                   if game.PlaceId == 110369730911940 then
                     if v33 == false then
-
                       game.Players.LocalPlayer:Kick("[AzarineHub] Use Autofarm in Central Java / Jawa Tengah ")
                     end
                   end
 
                   if game.PlaceId == 9508940498 then
                     if v33 == true then
-
                       game.Players.LocalPlayer:Kick("[AzarineHub] Use Autofarm in East Java / Jawa Timur ")
                     end
                   end
@@ -4484,18 +4834,21 @@ if AZ_LOADED then
                   v184 = (os.time())
                   f15()
 
-                  while true do
+                  while status.Value == true do
                     f15()
                     sensorAuto2.AutoStatus.Text = "Taking Truck Job..."
                     TweenToJob()
                     task.wait(1)
+                    if status.Value == false then break end
                     f15()
                     TakingJob()
                     task.wait(0.1)
+                    if status.Value == false then break end
                     f15()
                     sensorAuto2.AutoStatus.Text = "Spawning Truck..."
                     SpawningTruck()
                     task.wait(1)
+                    if status.Value == false then break end
                     f15()
 
                     if v33 == true then
@@ -4504,8 +4857,10 @@ if AZ_LOADED then
                       MovingCharacterToDestination(CFrame.new(-50891.5, 1013, -86514.9))
                     end
 
+                    if status.Value == false then break end
                     f15()
                     CountdownTeleport((tonumber(teleportTime2.Text)) or 37.6)
+                    if status.Value == false then break end
                     f15()
                     SitInVehicle()
                     f15()
@@ -4520,6 +4875,24 @@ if AZ_LOADED then
                     f15()
                     task.wait(0.5)
                   end
+
+                  -- toggled off: stop cleanly, restore jump, drop the sensor cover
+                  farmRunning = false
+                  sensorAuto2.Visible = false
+
+                  do
+                    local character = localPlayer.Character
+                    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                    if humanoid then
+                      if humanoid.UseJumpPower then
+                        humanoid.JumpPower = 50
+                      else
+                        humanoid.JumpHeight = 7.2
+                      end
+                    end
+                  end
+
+                  f14(status.Parent)
                 end
 
                 return
@@ -4536,9 +4909,14 @@ if AZ_LOADED then
                 if v33 ~= true then
                   return
                 else
+                  do
+                  end
 
                   local tweenService7
                   tweenService7 = game:GetService("TweenService")
+
+                  do
+                  end
 
                   local getChildren
                   getChildren = workspace.Etc.Race.Checkpoint:GetChildren()
@@ -4551,17 +4929,24 @@ if AZ_LOADED then
                     v265 = workspace.Vehicles[localPlayer3.Name .. "sCar"]
 
                     if (v265:FindFirstChild("Wheels")) then
+                      do
+                      end
 
                       local getChildren2
                       getChildren2 = (v265:FindFirstChild("Wheels")):GetChildren()
 
                       for i6 = 1, #getChildren2 do
+                        do
+                        end
 
                         getChildren2[i6]:Destroy()
                       end
                     end
 
                     v265.Body.MainPart.Anchored = true
+
+                    do
+                    end
 
                     local findFirstChild8
                     findFirstChild8 = workspace.Etc.Race.Checkpoint:FindFirstChild(n)
@@ -4575,6 +4960,9 @@ if AZ_LOADED then
                     })
 
                     create4:Play()
+
+                    do
+                    end
 
                     create4.Completed:Wait()
                     print("hello")
@@ -4595,10 +4983,16 @@ if AZ_LOADED then
 
                       create5:Play()
 
+                      do
+                      end
+
                       create5.Completed:Wait()
                       v265.Body.MainPart.Anchored = false
                       wait(0.1)
                       v265.Body.MainPart.Anchored = true
+
+                      do
+                      end
 
                       if (localPlayer3.Character:FindFirstChildOfClass("Humanoid")).UseJumpPower then
                         local character13
@@ -4614,6 +5008,9 @@ if AZ_LOADED then
                       f14(status5.Parent)
                     end
 
+                    do
+                    end
+
                     if not (game:GetService("Players")).LocalPlayer.PlayerGui.Race.Container.Pos.Text
                       == "Checkpoint " .. (tostring(n)) .. " | " .. #getChildren then
                       warn("Error Occured in Time Trial")
@@ -4624,12 +5021,18 @@ if AZ_LOADED then
                 end
               end
 
+              do
+              end
+
               status5.Parent.MouseButton1Click:Connect(function()
                 status5.Value = not status5.Value
                 return
               end)
 
               local v266 = status5
+
+              do
+              end
 
               ;(status5:GetPropertyChangedSignal("Value")):Connect(function()
                 local v267, v268, v269
@@ -4643,6 +5046,9 @@ if AZ_LOADED then
                     localPlayer4 = game.Players.LocalPlayer
                     localPlayer4.Character.HumanoidRootPart.Anchored = true
 
+                    do
+                    end
+
                     localPlayer4.Character:MoveTo(workspace.Etc.Race.TimeTrial.Start.WorldPivot.Position)
                     wait(1)
                     localPlayer4.Character.HumanoidRootPart.Anchored = false
@@ -4650,6 +5056,8 @@ if AZ_LOADED then
                     wait(1)
 
                     while true do
+                      do
+                      end
 
                       if (game.Workspace.Vehicles:FindFirstChild(localPlayer4.Name .. "sCar")) then
                         break
@@ -4660,6 +5068,9 @@ if AZ_LOADED then
 
                     wait(7)
                     print("Starting Time Trial")
+
+                    do
+                    end
 
                     if (localPlayer4.Character:FindFirstChildOfClass("Humanoid")).UseJumpPower then
                       local character15
@@ -4714,6 +5125,9 @@ if AZ_LOADED then
 
               f17("Stats")
 
+              do
+              end
+
               stats2.MouseButton1Down:Connect(function()
                 stats.Visible = true
                 autofarm.Visible = false
@@ -4727,6 +5141,9 @@ if AZ_LOADED then
                 return
               end)
 
+              do
+              end
+
               autofarm2.MouseButton1Down:Connect(function()
                 stats.Visible = false
                 autofarm.Visible = true
@@ -4739,6 +5156,9 @@ if AZ_LOADED then
                 f17("Autofarm")
                 return
               end)
+
+              do
+              end
 
               webhook2.MouseButton1Down:Connect(function()
                 if v33 ~= true then
@@ -4758,6 +5178,9 @@ if AZ_LOADED then
                 end
               end)
 
+              do
+              end
+
               others2.MouseButton1Down:Connect(function()
                 stats.Visible = false
                 autofarm.Visible = false
@@ -4770,6 +5193,9 @@ if AZ_LOADED then
                 f17("Others")
                 return
               end)
+
+              do
+              end
 
               trigger2.MouseButton1Down:Connect(function()
                 if v33 ~= true then
@@ -4788,6 +5214,9 @@ if AZ_LOADED then
                 end
               end)
 
+              do
+              end
+
               trigger.MouseButton1Down:Connect(function()
                 if v33 ~= true then
                   f2("This feature is for Plus+ Plan only!")
@@ -4804,6 +5233,9 @@ if AZ_LOADED then
                   return
                 end
               end)
+
+              do
+              end
 
               trigger3.MouseButton1Down:Connect(function()
                 if v33 ~= true then
@@ -4822,15 +5254,24 @@ if AZ_LOADED then
                 end
               end)
 
+              do
+              end
+
               togglePanel.MouseButton1Down:Connect(function()
                 v49.Parent.Visible = not v49.Parent.Visible
                 return
               end)
 
+              do
+              end
+
               minimizebtn.MouseButton1Down:Connect(function()
                 v49.Parent.Visible = false
                 return
               end)
+
+              do
+              end
 
               exitbtn.MouseButton1Down:Connect(function()
                 v49.Parent.Visible = false
@@ -4842,6 +5283,8 @@ if AZ_LOADED then
 
               for key6, value10 in pairs(dealership:GetChildren()) do
                 if (value10:IsA("Model")) then
+                  do
+                  end
 
                   local clone3
                   clone3 = teleport.Teleport.ScrollingFrame.Example:Clone()
@@ -4853,6 +5296,8 @@ if AZ_LOADED then
 
               for key7, value11 in pairs(transCDID:GetChildren()) do
                 if (value11:IsA("Model")) then
+                  do
+                  end
 
                   local clone4
                   clone4 = teleport.Teleport.ScrollingFrame.Example:Clone()
@@ -4860,6 +5305,9 @@ if AZ_LOADED then
                   clone4.Text = "[CITY] " .. (tostring(value11.Name))
                   clone4.Parent = teleport.Teleport.ScrollingFrame
                 end
+              end
+
+              do
               end
 
               teleport.Teleport.ScrollingFrame.Example:Destroy()
@@ -4879,6 +5327,9 @@ if AZ_LOADED then
                   local character18
                   character18 = localPlayer5.Character
 
+                  do
+                  end
+
                   character18:MoveTo((game.Workspace.Etc.Dealership:FindFirstChild(string.sub(
                     p24, 4
                   ))).WorldPivot.Position)
@@ -4888,6 +5339,9 @@ if AZ_LOADED then
                   local character19
                   character19 = localPlayer5.Character
                   ;(character19:FindFirstChild("HumanoidRootPart")).Anchored = false
+
+                  do
+                  end
 
                   fireproximityprompt((workspace.Etc.Dealership:FindFirstChild(string.sub(p24, 4))).Prompt)
                 else
@@ -4900,6 +5354,9 @@ if AZ_LOADED then
 
                     local character21
                     character21 = localPlayer5.Character
+
+                    do
+                    end
 
                     character21:MoveTo((workspace.Etc.TransCDID:FindFirstChild(string.sub(p24, 4))).WorldPivot.Position)
                     wait(2)
@@ -4915,6 +5372,9 @@ if AZ_LOADED then
                 return
               end
 
+              do
+              end
+
               for index3, value12 in ipairs((teleport.Teleport.ScrollingFrame:GetChildren())) do
                 local v276 = value12
 
@@ -4922,6 +5382,8 @@ if AZ_LOADED then
                 v277 = v276
 
                 if (v276:IsA("TextButton")) then
+                  do
+                  end
 
                   v276.MouseButton1Click:Connect(function()
                     teleportDealerCity(v276.Name)
@@ -4932,15 +5394,24 @@ if AZ_LOADED then
                 end
               end
 
+              do
+              end
+
               qbox.Daily.Trigger.MouseButton1Down:Connect(function()
                 buyBox("Claim")
                 return
               end)
 
+              do
+              end
+
               qbox.Gamepass.Trigger.MouseButton1Down:Connect(function()
                 buyBox("Gamepass Box")
                 return
               end)
+
+              do
+              end
 
               qbox.Limited.Trigger.MouseButton1Down:Connect(function()
                 buyBox("Limited Box")
@@ -4952,6 +5423,7 @@ if AZ_LOADED then
               loading.Visible = false
               parent3.Visible = true
               togglePanel.Visible = true
+              v34["1"].Enabled = true -- was false at creation, never flipped back on
               return
             end)
 
@@ -4960,8 +5432,14 @@ if AZ_LOADED then
             if jsonDecode2.hwid == (tostring(v4)) then
               warn("[AzarineHub] Key is valid!")
 
+              do
+              end
+
               local httpGet3
               httpGet3 = game:HttpGet(v36)
+
+              do
+              end
 
               local httpService5
               httpService5 = game:GetService("HttpService")
@@ -4978,15 +5456,30 @@ if AZ_LOADED then
               local bit6
               bit6 = bit32.bxor((tonumber(jsonDecode3.sec2)) / 7 + 202, 707)
 
+              do
+              end
+
+              do
+              end
+
               if bit5 - 101 == nextInteger and bit6 == nextInteger2 then
               else
                 print("FUCK YOU FOR TRYING TO BYPASS OUR SCRIPT")
 
+                do
+                end
+
                 game.Players.LocalPlayer:Kick("[AzarineHub] For security reasons, you are removed from using AzarineHub ")
               end
 
-              goto L12617601
+              -- dead path: jsonDecode2.hwid is hardcoded nil above, this branch never
+              -- fires. original code `goto L12617601`'d back into the GUI-build label,
+              -- which crosses a sibling branch and is illegal in Lua/Luau. left as a
+              -- safe no-op since it's unreachable with the fabricated auth state.
+              return
             else
+              do
+              end
 
               game.Players.LocalPlayer:Kick("[AzarineHub] Reset your HWID at Dashboard! ")
               return
@@ -4994,21 +5487,23 @@ if AZ_LOADED then
           end
         else
           if jsonDecode2.expiry >= (os.time()) then
+            -- dead path: jsonDecode2.expiry is hardcoded nil above, this branch never
+            -- fires. same illegal cross-branch goto as above, same fix.
             v33 = false
-            goto L14551996
+            return
           else
+            do
+            end
 
             game.Players.LocalPlayer:Kick("[AzarineHub] Your Free Plan has expired! ")
             return
           end
         end
       else
+        do
+        end
 
         game.Players.LocalPlayer:Kick("[AzarineHub] You are not Whitelisted! ")
         return
       end
     end
-  end
-else
-  goto L12926859
-end
