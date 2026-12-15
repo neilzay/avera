@@ -3466,7 +3466,6 @@ if AZ_LOADED then
                     return false
                   else
                     v115:Destroy()
-                    local 
 
                     local function f9(size, p10, p11)
                       local v116 = p10
@@ -4048,7 +4047,6 @@ if AZ_LOADED then
                   local v197
                   v197 = math.floor(v193 % 60)
 
-                  local 
 
                   local function f12(p17)
                     return string.format("%02d", p17)
@@ -4209,70 +4207,62 @@ if AZ_LOADED then
 
                       if driveSeat3 then
                         findFirstChild7.PrimaryPart = driveSeat3
-                        ::L8686345::
-
-                        text4 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
-                        getPivot = findFirstChild7:GetPivot()
-
-                        if v33 == true then
-                          v226 = 4
-                        else
-                          v226 = 4
-                        end
-
-                        position4 = getPivot.Position
-                        position5 = p18.Position
-                        v227 = getPivot - getPivot.Position
-                        v228 = p18 - p18.Position
-
-                        for m = 1, v226 do
-                          local v229
-                          v229 = m / v226
-
-                          local lerp
-                          lerp = position4:Lerp(position5, v229)
-
-                          local lerp2
-                          lerp2 = v227:Lerp(v228, v229)
-
-                          findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
-                          task.wait(0.1 + (math.random()) * 0.05)
-                        end
-
-                        for key5, value8 in pairs(localPlayer2.Character:GetDescendants()) do
-                          if (value8:IsA("BasePart")) then
-                            value8.CanCollide = true
-                          end
-                        end
-
-                        v225.PlatformStand = false
-                        task.wait(0.1)
-
-                        game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
-                        task.wait(0.2)
-
-                        humanoidRootPart7 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
-
-                        if not humanoidRootPart7 then
-                          return
-                        else
-                          humanoidRootPart7.Anchored = true
-                          task.wait(0.2)
-                          humanoidRootPart7.Anchored = false
-                          task.wait(0.02)
-
-                          ;(coroutine.wrap(function()
-                            f11()
-                            return
-                          end))()
-
-                          return
-                        end
                       else
                         return
                       end
+                    end
+
+                    text4 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
+                    getPivot = findFirstChild7:GetPivot()
+                    v226 = 4
+
+                    position4 = getPivot.Position
+                    position5 = p18.Position
+                    v227 = getPivot - getPivot.Position
+                    v228 = p18 - p18.Position
+
+                    for m = 1, v226 do
+                      local v229
+                      v229 = m / v226
+
+                      local lerp
+                      lerp = position4:Lerp(position5, v229)
+
+                      local lerp2
+                      lerp2 = v227:Lerp(v228, v229)
+
+                      findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
+                      task.wait(0.1 + (math.random()) * 0.05)
+                    end
+
+                    for key5, value8 in pairs(localPlayer2.Character:GetDescendants()) do
+                      if (value8:IsA("BasePart")) then
+                        value8.CanCollide = true
+                      end
+                    end
+
+                    v225.PlatformStand = false
+                    task.wait(0.1)
+
+                    game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+                    task.wait(0.2)
+
+                    humanoidRootPart7 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+
+                    if not humanoidRootPart7 then
+                      return
                     else
-                      goto L8686345
+                      humanoidRootPart7.Anchored = true
+                      task.wait(0.2)
+                      humanoidRootPart7.Anchored = false
+                      task.wait(0.02)
+
+                      ;(coroutine.wrap(function()
+                        f11()
+                        return
+                      end))()
+
+                      return
                     end
                   end
                 end
