@@ -3617,11 +3617,6 @@ end
 
               local function ensureVehiclePrimaryPart(vehicle)
                 if not vehicle then return nil end
-                local driveSeat = vehicle:FindFirstChild("DriveSeat")
-                if driveSeat and driveSeat:IsA("BasePart") then
-                  vehicle.PrimaryPart = driveSeat
-                  return driveSeat
-                end
                 if vehicle.PrimaryPart and vehicle.PrimaryPart:IsA("BasePart") then
                   return vehicle.PrimaryPart
                 end
@@ -3630,6 +3625,11 @@ end
                 if mainPart and mainPart:IsA("BasePart") then
                   vehicle.PrimaryPart = mainPart
                   return mainPart
+                end
+                local driveSeat = vehicle:FindFirstChild("DriveSeat")
+                if driveSeat and driveSeat:IsA("BasePart") then
+                  vehicle.PrimaryPart = driveSeat
+                  return driveSeat
                 end
                 for _, desc in ipairs(vehicle:GetDescendants()) do
                   if desc:IsA("BasePart") then
@@ -3728,7 +3728,7 @@ end
                   f9(Vector3.new(256, 40, 256), Vector3.new(position3.X, 1, position3.Z), "BaseChar")
                   f9(Vector3.new(256, 40, 256), Vector3.new(34938.5078125, 132.50500488281, -54576.58203125), "BaseCarPart")
                   f9(Vector3.new(2048, 40, 2048), Vector3.new(35164.015625, 132, -54652.125), "BaseTruckPart")
-                  f9(Vector3.new(2048, 2, 2048), Vector3.new(-7845.3500976563, 383, 46865.53515625), "BaseRGPart")
+                  f9(Vector3.new(2048, 2, 2048), Vector3.new(-7845.3500976563, 385, 46865.53515625), "BaseRGPart")
                   f9(Vector3.new(2048, 50, 2048), Vector3.new(-7845.3500976563, 365, 46865.53515625), "BaseRGPartDown")
                 else
                   f9(Vector3.new(256, 40, 256), Vector3.new(position3.X, 1, position3.Z), "BaseChar")
@@ -4068,6 +4068,14 @@ end
                     task.wait(1)
                   end
 
+                  if findFirstChild5.Parent and humanoidRootPart5.Parent then
+                    findFirstChild5:PivotTo(humanoidRootPart5.CFrame)
+                  end
+                  if primary and primary.Parent then
+                    primary.Anchored = false
+                  end
+                  zeroVelocity(findFirstChild5)
+
                   CountdownLabel.Visible = false
                   return
                 end
@@ -4084,22 +4092,20 @@ end
                   local _, _, humanoid4 = waitForCharacter()
                   local driveSeat2 = findFirstChild6 and findFirstChild6:FindFirstChild("DriveSeat")
 
-                  local primary = ensureVehiclePrimaryPart(findFirstChild6)
-                  if primary then
-                    primary.Anchored = true
+                  if findFirstChild6.PrimaryPart then
+                    findFirstChild6.PrimaryPart.Anchored = false
                   end
-                  zeroVelocity(findFirstChild6)
 
                   if humanoid4 and driveSeat2 then
                     pcall(function()
                       driveSeat2:Sit(humanoid4)
                     end)
                     local t0 = os.clock()
-                    while humanoid4.SeatPart ~= driveSeat2 and (os.clock() - t0) < 1.5 do
+                    while humanoid4.SeatPart ~= driveSeat2 and (os.clock() - t0) < 0.5 do
                       pcall(function()
                         driveSeat2:Sit(humanoid4)
                       end)
-                      task.wait(0.1)
+                      task.wait(0.05)
                     end
                   end
 
@@ -4312,19 +4318,21 @@ end
                   if not findFirstChild7 then
                     warn("Vehicle not found.")
                     v225.PlatformStand = false
-                    v223.Anchored = true
                     return
                   end
 
-                  local primary = ensureVehiclePrimaryPart(findFirstChild7)
-                  if not primary then
-                    v225.PlatformStand = false
-                    v223.Anchored = true
-                    return
+                  if not findFirstChild7.PrimaryPart then
+                    local driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
+                    if not driveSeat3 then
+                      v225.PlatformStand = false
+                      return
+                    end
+                    findFirstChild7.PrimaryPart = driveSeat3
                   end
 
-                  primary.Anchored = true
-                  zeroVelocity(findFirstChild7)
+                  if findFirstChild7.PrimaryPart then
+                    findFirstChild7.PrimaryPart.Anchored = false
+                  end
 
                   local getPivot = findFirstChild7:GetPivot()
                   local v226 = 4
@@ -4338,11 +4346,7 @@ end
                     local lerp = position4:Lerp(position5, v229)
                     local lerp2 = v227:Lerp(v228, v229)
 
-                    if primary.Parent then
-                      primary.Anchored = true
-                    end
                     findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
-                    zeroVelocity(findFirstChild7)
                     task.wait(0.1 + (math.random()) * 0.05)
                   end
 
@@ -4353,30 +4357,24 @@ end
                   end
 
                   v225.PlatformStand = false
-                  zeroVelocity(findFirstChild7)
-                  if primary.Parent then
-                    primary.Anchored = false
-                  end
-                  task.wait(0.15)
+                  task.wait(0.1)
 
                   game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
                   task.wait(0.2)
 
                   local curChar = localPlayer2.Character
                   local humanoidRootPart7 = curChar and curChar:FindFirstChild("HumanoidRootPart")
-                  local curHum = curChar and curChar:FindFirstChildOfClass("Humanoid")
-
-                  if curHum then
-                    unseatPlayer(curHum)
-                  end
-
-                  if humanoidRootPart7 then
-                    zeroVelocity(humanoidRootPart7)
+                  if not humanoidRootPart7 then
+                    return
+                  else
                     humanoidRootPart7.Anchored = true
-                  end
+                    task.wait(0.2)
+                    humanoidRootPart7.Anchored = false
+                    task.wait(0.02)
 
-                  task.spawn(f11)
-                  return
+                    task.spawn(f11)
+                    return
+                  end
                 end
               end
 
