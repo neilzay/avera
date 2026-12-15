@@ -74,7 +74,6 @@ end
       if jsonDecode2.success then
         if jsonDecode2.expiry == nil then
           v33 = true
-          ::L14551996::
           v14 = tonumber(jsonDecode2.sec1)
           bit2 = bit32.bxor(v14 / 3, 512)
           bit = bit32.bxor((tonumber(jsonDecode2.sec2)) / 7 + 202, 707)
@@ -119,8 +118,6 @@ end
 
               game.Players.LocalPlayer:Kick("[AzarineHub] For security reasons, you are removed from using AzarineHub ")
             end
-
-            ::L12617601::
 
             v34 = {}
             v34["1"] = Instance.new("ScreenGui")
@@ -3372,8 +3369,16 @@ end
 
               local v100 = game
 
-              qbox.Kouta.Text = "Box Left: "
-                .. (v100:GetService("Players")).LocalPlayer.PlayerGui.BoxShop.Container.Box.Limit.Text
+              local function getBoxLimitText()
+                local boxShop = v100:GetService("Players").LocalPlayer.PlayerGui:WaitForChild("BoxShop", 10)
+                if not boxShop then return "N/A" end
+                local container = boxShop:WaitForChild("Container", 10)
+                local boxFrame = container and container:WaitForChild("Box", 10)
+                local limit = boxFrame and boxFrame:WaitForChild("Limit", 10)
+                return limit and limit.Text or "N/A"
+              end
+
+              qbox.Kouta.Text = "Box Left: " .. getBoxLimitText()
 
               do
               end
@@ -3399,7 +3404,7 @@ end
                 do
                 end
 
-                local text2 = (game:GetService("Players")).LocalPlayer.PlayerGui.BoxShop.Container.Box.Limit.Text
+                local text2 = getBoxLimitText()
                 warn("Box Left: " .. text2)
                 qbox.Kouta.Text = "Box Left: " .. text2
                 return
