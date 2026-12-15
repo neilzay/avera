@@ -188,6 +188,7 @@ end
             v34["2"].Size = UDim2.new(1, 0, 1, 0)
             v34["2"].BorderColor3 = Color3.fromRGB(0, 0, 0)
             v34["2"].Name = "Main"
+            v34["2"].Visible = false -- key/login screen, auth is already bypassed, never show this
             v34["3"] = Instance.new("ImageLabel", v34["2"])
             v34["3"].BorderSizePixel = 0
             v34["3"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -3281,6 +3282,7 @@ end
                 sensorAuto.Name = "SensorAuto"
                 sensorAuto.Parent = parent2
                 sensorAuto.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+                sensorAuto.BackgroundTransparency = 1 -- was opaque, blacked out the whole screen; f15 still needs this Visible=true while farming, so keep it see-through instead of hidden
                 sensorAuto.BorderColor3 = Color3.fromRGB(0, 0, 0)
                 sensorAuto.BorderSizePixel = 0
                 sensorAuto.Size = UDim2.new(1, 0, 1, 0)
@@ -4778,24 +4780,20 @@ end
               do
               end
 
-              ;(status:GetPropertyChangedSignal("Value")):Connect(function()
-                local v250, v251, v252, v253
+              local farmRunning = false
 
-                if status.Value == false then
+              ;(status:GetPropertyChangedSignal("Value")):Connect(function()
+                if status.Value == true and not farmRunning then
+                  farmRunning = true
+
                   if game.PlaceId == 110369730911940 then
                     if v33 == false then
-                      do
-                      end
-
                       game.Players.LocalPlayer:Kick("[AzarineHub] Use Autofarm in Central Java / Jawa Tengah ")
                     end
                   end
 
                   if game.PlaceId == 9508940498 then
                     if v33 == true then
-                      do
-                      end
-
                       game.Players.LocalPlayer:Kick("[AzarineHub] Use Autofarm in East Java / Jawa Timur ")
                     end
                   end
@@ -4805,9 +4803,6 @@ end
                   f13(status.Parent)
                   wait(0.5)
                   ;(settings()).Rendering.QualityLevel = 5
-
-                  do
-                  end
 
                   if (localPlayer.Character:FindFirstChildOfClass("Humanoid")).UseJumpPower then
                     local character11
@@ -4832,9 +4827,6 @@ end
                   f2("Autofarm kok ngefreeze? - @justinno")
                   f2("Spawning truck please wait!")
 
-                  do
-                  end
-
                   game:GetService("TweenService")
                   InitialMap()
                   wait(1)
@@ -4842,18 +4834,21 @@ end
                   v184 = (os.time())
                   f15()
 
-                  while true do
+                  while status.Value == true do
                     f15()
                     sensorAuto2.AutoStatus.Text = "Taking Truck Job..."
                     TweenToJob()
                     task.wait(1)
+                    if status.Value == false then break end
                     f15()
                     TakingJob()
                     task.wait(0.1)
+                    if status.Value == false then break end
                     f15()
                     sensorAuto2.AutoStatus.Text = "Spawning Truck..."
                     SpawningTruck()
                     task.wait(1)
+                    if status.Value == false then break end
                     f15()
 
                     if v33 == true then
@@ -4862,8 +4857,10 @@ end
                       MovingCharacterToDestination(CFrame.new(-50891.5, 1013, -86514.9))
                     end
 
+                    if status.Value == false then break end
                     f15()
                     CountdownTeleport((tonumber(teleportTime2.Text)) or 37.6)
+                    if status.Value == false then break end
                     f15()
                     SitInVehicle()
                     f15()
@@ -4878,6 +4875,24 @@ end
                     f15()
                     task.wait(0.5)
                   end
+
+                  -- toggled off: stop cleanly, restore jump, drop the sensor cover
+                  farmRunning = false
+                  sensorAuto2.Visible = false
+
+                  do
+                    local character = localPlayer.Character
+                    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                    if humanoid then
+                      if humanoid.UseJumpPower then
+                        humanoid.JumpPower = 50
+                      else
+                        humanoid.JumpHeight = 7.2
+                      end
+                    end
+                  end
+
+                  f14(status.Parent)
                 end
 
                 return
