@@ -436,12 +436,21 @@ local function moveCharacterToDestination(destination)
 end
 
 local function countdownTeleport(seconds)
+    -- Cooldown is spent seated; do not reposition the truck at the start.
     local vehicle = getVehicleByPlayer()
-    local _, root = getCharacterParts()
-    if not vehicle or not root then return false end
-    vehicle:PivotTo(root.CFrame)
+    local character, root, humanoid = getCharacterParts()
+    local seat = vehicle and vehicle:FindFirstChild("DriveSeat", true)
+    if not vehicle or not character or not root or not humanoid or not seat then return false end
+    if humanoid.SeatPart ~= seat and seat.Occupant ~= humanoid then
+        statusText = "Cooldown dibatalkan: player belum duduk"
+        return false
+    end
     for i = math.max(1, math.floor(seconds)), 1, -1 do
         if not isRunning() then return false end
+        if humanoid.SeatPart ~= seat and seat.Occupant ~= humanoid then
+            statusText = "Cooldown dibatalkan: player keluar dari kursi"
+            return false
+        end
         statusText = "Cooldown: " .. i
         if cooldownFrame and cooldownLabel then
             cooldownFrame.Visible = true
@@ -451,6 +460,24 @@ local function countdownTeleport(seconds)
     end
     if cooldownFrame then cooldownFrame.Visible = false end
     return isRunning()
+end
+
+local function exitDriveSeat()
+    local _, root, humanoid = getCharacterParts()
+    if not root or not humanoid then return false end
+    humanoid.Sit = false
+    humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+    local deadline = os.clock() + 4
+    repeat
+        if not isRunning() then return false end
+        if not humanoid.SeatPart then
+            statusText = "Keluar dari DriveSeat"
+            return true
+        end
+        task.wait(0.1)
+    until os.clock() >= deadline
+    statusText = "Gagal keluar dari DriveSeat"
+    return false
 end
 
 local function sitInVehicle()
@@ -643,26 +670,44 @@ FarmTab:CreateToggle({
                         if not vehicle or not isRunning() then return end
 
                         if not moveCharacterToDestination(region.destination) then return end
-                        if not countdownTeleport(cooldownDuration) then return end
                         if not sitInVehicle() then return end
+                        if not countdownTeleport(cooldownDuration) then return end
+                        if not exitDriveSeat() then return end
+
                         local waypointBefore = readWaypoint()
+                        local earningsBefore = readTotalEarnings()
                         if not tweenTruck(region.truckDestination) then return end
+                        if not sitInVehicle() then return end
+
                         statusText = "Verifying delivery..."
-                        local delivered = false
-                        for _ = 1, 12 do
+                        local waypointChanged = false
+                        local earningsIncreased = false
+                        for _ = 1, 20 do
                             if not isRunning() then return end
                             task.wait(0.5)
                             local currentWaypoint = readWaypoint()
+                            local currentEarnings = readTotalEarnings()
                             if currentWaypoint ~= "Unknown" and currentWaypoint ~= waypointBefore then
-                                delivered = true
-                                break
+                                waypointChanged = true
                             end
+                            if currentEarnings > earningsBefore then
+                                earningsIncreased = true
+                            end
+                            if waypointChanged and earningsIncreased then break end
                         end
-                        if delivered then
-                            statusText = "Delivery confirmed"
+                        if waypointChanged and earningsIncreased then
+                            statusText = "Delivery confirmed • earnings received"
+                        elseif waypointChanged then
+                            statusText = "Waypoint berubah, earnings belum bertambah"
+                            warn("[Avera Reborn] Waypoint berubah tetapi earnings belum terkonfirmasi.")
+                            if not waitCancelable(2) then return end
+                        elseif earningsIncreased then
+                            statusText = "Earnings bertambah, waypoint belum berubah"
+                            warn("[Avera Reborn] Earnings bertambah tetapi waypoint belum berubah.")
+                            if not waitCancelable(2) then return end
                         else
-                            statusText = "Delivery belum terkonfirmasi — cek waypoint"
-                            warn("[Avera Reborn] Waypoint belum berubah setelah truck dipindahkan.")
+                            statusText = "Delivery belum terkonfirmasi"
+                            warn("[Avera Reborn] Waypoint dan earnings belum menunjukkan delivery berhasil.")
                             if not waitCancelable(2) then return end
                         end
                         task.wait(0.5)
