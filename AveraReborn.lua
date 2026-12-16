@@ -486,45 +486,35 @@ local function sitInVehicle()
 end
 
 local function tweenTruck(destination)
-    local character, _, humanoid = getCharacterParts()
+    local character, root, humanoid = getCharacterParts()
     local vehicle = getVehicleByPlayer()
-    if not character or not humanoid or not vehicle then return false end
+    if not character or not root or not humanoid or not vehicle then return false end
     if not vehicle.PrimaryPart then
         vehicle.PrimaryPart = vehicle:FindFirstChild("DriveSeat") or vehicle:FindFirstChildWhichIsA("BasePart", true)
     end
     if not vehicle.PrimaryPart then return false end
 
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then part.CanCollide = false end
-    end
-    humanoid.PlatformStand = true
-
+    -- Keep the seated character attached while moving the vehicle model.
+    -- PivotTo alone moves the truck but may leave the seated character behind.
     local start = vehicle:GetPivot()
     local startPos, endPos = start.Position, destination.Position
     local startRot = start - start.Position
     local endRot = destination - destination.Position
     for i = 1, 4 do
-        if not isRunning() then break end
+        if not isRunning() then return false end
         local alpha = i / 4
-        vehicle:PivotTo(CFrame.new(startPos:Lerp(endPos, alpha)) * startRot:Lerp(endRot, alpha))
+        local target = CFrame.new(startPos:Lerp(endPos, alpha)) * startRot:Lerp(endRot, alpha)
+        local current = vehicle:GetPivot()
+        local delta = target * current:Inverse()
+        vehicle:PivotTo(target)
+        if humanoid.SeatPart then
+            root.CFrame = delta * root.CFrame
+        end
         task.wait(0.12)
     end
 
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then part.CanCollide = true end
-    end
-    humanoid.PlatformStand = false
-    task.wait(0.1)
-
     local remote = getPath(ReplicatedStorage, "NetworkContainer", "RemoteEvents", "Job")
     if remote then remote:FireServer("Truck") end
-    task.wait(0.2)
-    local _, root = getCharacterParts()
-    if root then
-        root.Anchored = true
-        task.wait(0.2)
-        root.Anchored = false
-    end
     return isRunning()
 end
 
