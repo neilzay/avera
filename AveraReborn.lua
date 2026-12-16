@@ -39,6 +39,13 @@ local statusText = "Idle"
 local lastError = nil
 local cooldownGui, cooldownFrame, cooldownLabel
 
+local Config = {
+    Speed = 500,
+    Altitude = 480,
+}
+
+local getCharacterParts
+
 local PLACE_CENTRAL_JAVA = 110369730911940
 local PLACE_EAST_JAVA = 110369730911937
 
@@ -302,6 +309,9 @@ local function sendDebugWebhook()
         {name = "Seat Occupant", value = seat and seat.Occupant and seat.Occupant.Parent and seat.Occupant.Parent.Name or "None", inline = true},
         {name = "Player Seated", value = humanoid and humanoid.SeatPart and "Yes" or "No", inline = true},
         {name = "Player Position", value = positionOf(root), inline = false},
+        {name = "Flight Speed", value = tostring(Config.Speed) .. " studs/s", inline = true},
+        {name = "Flight Altitude", value = tostring(Config.Altitude) .. " studs above destination", inline = true},
+        {name = "Truck Anchored", value = vehicle and vehicle.PrimaryPart and tostring(vehicle.PrimaryPart.Anchored) or "N/A", inline = true},
         {name = "Platform Folder", value = platforms and ("Found (" .. platformCount .. " direct children)") or "Missing", inline = true},
         {name = "Waypoint", value = tostring(readWaypoint()), inline = true},
         {name = "Current Money", value = formatMoney(readMoney()), inline = true},
@@ -349,7 +359,7 @@ local function waitCancelable(seconds)
     return isRunning()
 end
 
-local function getCharacterParts()
+getCharacterParts = function()
     local character = LocalPlayer.Character
     if not character then return nil end
     return character, character:FindFirstChild("HumanoidRootPart"), character:FindFirstChildOfClass("Humanoid")
@@ -580,43 +590,83 @@ local function tweenTruck(destination)
     local vehicle = getVehicleByPlayer()
     if not character or not root or not humanoid or not vehicle then return false end
     if not vehicle.PrimaryPart then
-        vehicle.PrimaryPart = vehicle:FindFirstChild("DriveSeat") or vehicle:FindFirstChildWhichIsA("BasePart", true)
+        vehicle.PrimaryPart = vehicle:FindFirstChild("DriveSeat", true) or vehicle:FindFirstChildWhichIsA("BasePart", true)
     end
-    if not vehicle.PrimaryPart then return false end
+    local main = vehicle.PrimaryPart
+    if not main then return false end
 
-    local start = vehicle:GetPivot()
-    local startPos, endPos = start.Position, destination.Position
-    local startRot = start - start.Position
-    local endRot = destination - destination.Position
-    local seatedAtMidpoint = humanoid.SeatPart ~= nil
-
-    -- Move the truck through the first half, then seat the player before continuing.
-    for i = 1, 4 do
-        if not isRunning() then return false end
-        local alpha = i / 4
-        local target = CFrame.new(startPos:Lerp(endPos, alpha)) * startRot:Lerp(endRot, alpha)
-        vehicle:PivotTo(target)
-
-        if i == 2 and not seatedAtMidpoint then
-            task.wait(0.15)
-            if not sitInVehicle() then
-                statusText = "Gagal masuk DriverSeat di tengah perjalanan"
-                return false
-            end
-            seatedAtMidpoint = true
-            -- Refresh references in case the character or vehicle changed during seating.
-            character, root, humanoid = getCharacterParts()
-            vehicle = getVehicleByPlayer()
-            if not character or not root or not humanoid or not vehicle then return false end
-        end
-        task.wait(0.12)
-    end
-
-    if not (humanoid.SeatPart and humanoid.SeatPart.Name == "DriveSeat") then
-        statusText = "Player tidak terkonfirmasi di DriverSeat saat tiba"
+    local seat = vehicle:FindFirstChild("DriveSeat", true)
+    if not seat or humanoid.SeatPart ~= seat then
+        statusText = "Flight dibatalkan: player tidak duduk di DriveSeat"
         return false
     end
 
+    local originalCollision = {}
+    for _, part in ipairs(vehicle:GetDescendants()) do
+        if part:IsA("BasePart") then
+            originalCollision[part] = part.CanCollide
+            part.CanCollide = false
+        end
+    end
+
+    local startPivot = vehicle:GetPivot()
+    local currentPosition = startPivot.Position
+    local look = startPivot.LookVector
+    local yaw = math.atan2(-look.X, -look.Z)
+    local cruiseAltitude = math.max(currentPosition.Y, destination.Position.Y) + Config.Altitude
+    local function restore()
+        if main and main.Parent then main.Anchored = false end
+        for part, canCollide in pairs(originalCollision) do
+            if part and part.Parent then part.CanCollide = canCollide end
+        end
+    end
+
+    main.Anchored = true
+    statusText = "Takeoff • altitude " .. tostring(Config.Altitude)
+    local takeoffDeadline = os.clock() + 30
+    while isRunning() and currentPosition.Y < cruiseAltitude - 2 and os.clock() < takeoffDeadline do
+        currentPosition = currentPosition + Vector3.new(0, math.min(10, cruiseAltitude - currentPosition.Y), 0)
+        vehicle:PivotTo(CFrame.new(currentPosition) * CFrame.Angles(0, yaw, 0))
+        task.wait(0.03)
+    end
+    if not isRunning() then restore(); return false end
+
+    statusText = "Cruising • " .. tostring(Config.Speed) .. " studs/s"
+    local horizontalTarget = Vector3.new(destination.Position.X, cruiseAltitude, destination.Position.Z)
+    local cruiseDeadline = os.clock() + 180
+    while isRunning() and os.clock() < cruiseDeadline do
+        local delta = horizontalTarget - currentPosition
+        local horizontal = Vector3.new(delta.X, 0, delta.Z)
+        local distance = horizontal.Magnitude
+        if distance < 8 then break end
+        local direction = horizontal.Unit
+        local step = math.min(Config.Speed * 0.033, distance)
+        currentPosition = currentPosition + Vector3.new(direction.X * step, 0, direction.Z * step)
+        local targetYaw = math.atan2(-direction.X, -direction.Z)
+        local yawDelta = math.atan2(math.sin(targetYaw - yaw), math.cos(targetYaw - yaw))
+        yaw = yaw + math.clamp(yawDelta, -0.08, 0.08)
+        vehicle:PivotTo(CFrame.new(currentPosition) * CFrame.Angles(0, yaw, 0))
+        task.wait(0.03)
+    end
+    if not isRunning() then restore(); return false end
+
+    statusText = "Landing • delivery"
+    local landingTarget = Vector3.new(destination.Position.X, destination.Position.Y + 2.5, destination.Position.Z)
+    local landingDeadline = os.clock() + 45
+    while isRunning() and os.clock() < landingDeadline do
+        local delta = landingTarget - currentPosition
+        local distance = delta.Magnitude
+        if distance < 5 then break end
+        local step = math.min(75 * 0.033, distance)
+        currentPosition = currentPosition + delta.Unit * step
+        vehicle:PivotTo(CFrame.new(currentPosition) * CFrame.Angles(0, yaw, 0))
+        task.wait(0.03)
+    end
+    if not isRunning() then restore(); return false end
+
+    vehicle:PivotTo(CFrame.new(landingTarget) * CFrame.Angles(0, yaw, 0))
+    task.wait(0.5)
+    restore()
     local remote = getPath(ReplicatedStorage, "NetworkContainer", "RemoteEvents", "Job")
     if remote then remote:FireServer("Truck") end
     return isRunning()
@@ -709,6 +759,25 @@ FarmTab:CreateSlider({
     value = 40,
     callback = function(value)
         cooldownDuration = math.clamp(math.floor(tonumber(value) or 40), 30, 90)
+    end,
+})
+
+FarmTab:CreateSlider({
+    name = "Flight Speed (studs/s)",
+    range = {200, 600},
+    increment = 10,
+    value = 500,
+    callback = function(value)
+        Config.Speed = math.clamp(math.floor(tonumber(value) or 500), 200, 600)
+    end,
+})
+FarmTab:CreateSlider({
+    name = "Flight Altitude (studs above destination)",
+    range = {350, 600},
+    increment = 10,
+    value = 480,
+    callback = function(value)
+        Config.Altitude = math.clamp(math.floor(tonumber(value) or 480), 350, 600)
     end,
 })
 
@@ -899,6 +968,26 @@ task.spawn(function()
             if not ok then warn("[Avera Reborn Webhook] " .. tostring(message)) end
         end
         task.wait(1)
+    end
+end)
+
+
+task.spawn(function()
+    local virtualUser = game:GetService("VirtualUser")
+    pcall(function()
+        LocalPlayer.Idled:Connect(function()
+            pcall(function()
+                virtualUser:CaptureController()
+                virtualUser:ClickButton2(Vector2.zero)
+            end)
+        end)
+    end)
+    while _G.AveraRebornRunning do
+        task.wait(60)
+        pcall(function()
+            virtualUser:CaptureController()
+            virtualUser:ClickButton2(Vector2.zero)
+        end)
     end
 end)
 
