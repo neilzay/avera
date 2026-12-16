@@ -31,6 +31,7 @@ local farmEnabled = false
 local farmBusy = false
 local lastWebhookAt = 0
 local webhookInterval = 300
+local cooldownDuration = 40
 local targetMoney = 0
 local webhookUrl = ""
 local selectedRegion = nil
@@ -598,6 +599,16 @@ FarmTab:CreateButton({
     end,
 })
 
+FarmTab:CreateSlider({
+    name = "Truck Cooldown (seconds)",
+    range = {30, 90},
+    increment = 1,
+    value = 40,
+    callback = function(value)
+        cooldownDuration = math.clamp(math.floor(tonumber(value) or 40), 30, 90)
+    end,
+})
+
 FarmTab:CreateToggle({
     name = "Enable Truck Autofarm",
     flag = "TruckAutofarm",
@@ -632,7 +643,7 @@ FarmTab:CreateToggle({
                         if not vehicle or not isRunning() then return end
 
                         if not moveCharacterToDestination(region.destination) then return end
-                        if not countdownTeleport(40) then return end
+                        if not countdownTeleport(cooldownDuration) then return end
                         if not sitInVehicle() then return end
                         local waypointBefore = readWaypoint()
                         if not tweenTruck(region.truckDestination) then return end
