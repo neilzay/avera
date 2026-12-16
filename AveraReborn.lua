@@ -376,8 +376,11 @@ local function spawnTruck(region)
     end
     if not vehicle then return nil end
 
-    -- Keep the truck intact: the delivery job may validate its trailer/wheels.
-    -- Seating is handled at the destination and verified before delivery.
+    -- Preserve the supplied source's truck-preparation behavior.
+    local trailer = vehicle:FindFirstChild("Trailer1")
+    if trailer then trailer:Destroy() end
+    local wheels = vehicle:FindFirstChild("Wheels")
+    if wheels then wheels:ClearAllChildren() end
     return vehicle
 end
 
@@ -437,9 +440,14 @@ local function countdownTeleport(seconds)
     vehicle:PivotTo(root.CFrame)
     for i = math.max(1, math.floor(seconds)), 1, -1 do
         if not isRunning() then return false end
-        statusText = "Delay teleport: " .. i
+        statusText = "Cooldown: " .. i
+        if cooldownFrame and cooldownLabel then
+            cooldownFrame.Visible = true
+            cooldownLabel.Text = "Cooldown  •  " .. tostring(i) .. "s"
+        end
         task.wait(1)
     end
+    if cooldownFrame then cooldownFrame.Visible = false end
     return isRunning()
 end
 
@@ -519,6 +527,40 @@ local function tweenTruck(destination)
     return isRunning()
 end
 
+
+-- Compact countdown widget placed near the Roblox minimap.
+local function createCooldownWidget()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "AveraRebornCooldown"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    local frame = Instance.new("Frame")
+    frame.Name = "Timer"
+    frame.AnchorPoint = Vector2.new(1, 0)
+    frame.Position = UDim2.new(1, -18, 0, 185)
+    frame.Size = UDim2.fromOffset(142, 38)
+    frame.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
+    frame.BackgroundTransparency = 0.15
+    frame.BorderSizePixel = 0
+    frame.Visible = false
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.fromScale(1, 1)
+    label.Font = Enum.Font.GothamSemibold
+    label.TextSize = 13
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.Text = "Cooldown"
+    label.Parent = frame
+    return gui, frame, label
+end
+
+local cooldownGui, cooldownFrame, cooldownLabel = createCooldownWidget()
+
 -- UI
 local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 local Window = Rayfield:CreateWindow({
@@ -558,6 +600,9 @@ FarmTab:CreateButton({
         if cooldownGui then cooldownGui:Destroy() end
         local platforms = workspace:FindFirstChild("AveraRebornPlatforms")
         if platforms then platforms:Destroy() end
+        if cooldownGui then cooldownGui:Destroy() end
+        local platforms = workspace:FindFirstChild("AveraRebornPlatforms")
+        if platforms then platforms:Destroy() end
         Window:Unload()
     end,
 })
@@ -578,6 +623,12 @@ FarmTab:CreateToggle({
                 startedAt = os.time()
                 sessionStartEarnings = readTotalEarnings()
                 statusText = "Starting..."
+                if not prepareMap() then
+                    statusText = "Gagal menyiapkan map/platform"
+                    farmEnabled = false
+                    farmBusy = false
+                    return
+                end
                 while isRunning() do
                     local ok, err = pcall(function()
                         statusText = "Taking Truck Job..."
@@ -592,8 +643,26 @@ FarmTab:CreateToggle({
                         if not moveCharacterToDestination(region.destination) then return end
                         if not countdownTeleport(37.6) then return end
                         if not sitInVehicle() then return end
+                        local waypointBefore = readWaypoint()
                         if not tweenTruck(region.truckDestination) then return end
-                        statusText = "Teleport Successful!"
+                        statusText = "Verifying delivery..."
+                        local delivered = false
+                        for _ = 1, 12 do
+                            if not isRunning() then return end
+                            task.wait(0.5)
+                            local currentWaypoint = readWaypoint()
+                            if currentWaypoint ~= "Unknown" and currentWaypoint ~= waypointBefore then
+                                delivered = true
+                                break
+                            end
+                        end
+                        if delivered then
+                            statusText = "Delivery confirmed"
+                        else
+                            statusText = "Delivery belum terkonfirmasi — cek waypoint"
+                            warn("[Avera Reborn] Waypoint belum berubah setelah truck dipindahkan.")
+                            if not waitCancelable(2) then return end
+                        end
                         task.wait(0.5)
                     end)
                     if not ok then
