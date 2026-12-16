@@ -36,6 +36,7 @@ local webhookUrl = ""
 local selectedRegion = nil
 local statusText = "Idle"
 local lastError = nil
+local cooldownGui, cooldownFrame, cooldownLabel
 
 local PLACE_CENTRAL_JAVA = 110369730911940
 local PLACE_EAST_JAVA = 110369730911937
@@ -559,7 +560,7 @@ local function createCooldownWidget()
     return gui, frame, label
 end
 
-local cooldownGui, cooldownFrame, cooldownLabel = createCooldownWidget()
+cooldownGui, cooldownFrame, cooldownLabel = createCooldownWidget()
 
 -- UI
 local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
