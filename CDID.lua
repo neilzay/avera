@@ -3679,109 +3679,145 @@ end
               end
 
               function InitialMap()
-                local ws = cloneref(game:GetService("Workspace"))
-                local findFirstChild = ws:FindFirstChild("Map", true)
-                local findFirstChild2 = findFirstChild and findFirstChild:FindFirstChild("Prop", true)
+                local findFirstChild = (cloneref(game:GetService("Workspace"))):FindFirstChild(
+                  "Map", true
+                )
 
-                if findFirstChild2 then
-                  local v115 = (findFirstChild2:GetChildren())[499]
-                  if v115 then
-                    v115:Destroy()
-                  end
-                end
+                local findFirstChild2 = findFirstChild
+                  and findFirstChild:FindFirstChild("Prop", true)
 
-                local function f9(size, topCenterPos, name)
-                  local existing = workspace:FindFirstChild(name)
-                  if existing and existing:IsA("BasePart") then
-                    existing.Size = size
-                    existing.CFrame = CFrame.new(
-                      topCenterPos.X,
-                      topCenterPos.Y + 0.5 - (size.Y / 2),
-                      topCenterPos.Z
-                    )
-                    existing.Anchored = true
-                    existing.CanCollide = true
-                    return
-                  end
-
-                  local part = Instance.new("Part")
-                  part.Size = size
-                  part.CFrame = CFrame.new(
-                    topCenterPos.X,
-                    topCenterPos.Y + 0.5 - (size.Y / 2),
-                    topCenterPos.Z
-                  )
-                  part.Anchored = true
-                  part.CanCollide = true
-                  part.Material = Enum.Material.Plastic
-                  part.Color = Color3.fromRGB(163, 162, 165)
-                  part.Name = name
-                  part.Parent = workspace
-
-                  print(name .. " created at " .. tostring(topCenterPos))
-                end
-
-                local _, hrp = waitForCharacter()
-                local position3 = hrp and hrp.Position or Vector3.new(0, 10, 0)
-
-                if v33 == true then
-                  f9(Vector3.new(256, 40, 256), Vector3.new(position3.X, 1, position3.Z), "BaseChar")
-                  f9(Vector3.new(256, 40, 256), Vector3.new(34938.5078125, 132.50500488281, -54576.58203125), "BaseCarPart")
-                  f9(Vector3.new(2048, 40, 2048), Vector3.new(35164.015625, 132, -54652.125), "BaseTruckPart")
-                  f9(Vector3.new(2048, 2, 2048), Vector3.new(-7845.3500976563, 385, 46865.53515625), "BaseRGPart")
-                  f9(Vector3.new(2048, 50, 2048), Vector3.new(-7845.3500976563, 365, 46865.53515625), "BaseRGPartDown")
+                if not findFirstChild2 then
+                  warn("Map not found")
+                  return true
                 else
-                  f9(Vector3.new(256, 40, 256), Vector3.new(position3.X, 1, position3.Z), "BaseChar")
-                  f9(Vector3.new(256, 40, 256), Vector3.new(-21797.74, 1037.11, -26793.34), "BaseCarPart")
-                  f9(Vector3.new(2048, 40, 2048), Vector3.new(-21801, 1015, -26836), "BaseTruckPart")
-                  f9(Vector3.new(2048, 2, 2048), Vector3.new(-50919, 1005, -86457), "BaseRGPart")
-                  f9(Vector3.new(2048, 50, 2048), Vector3.new(-50919, 985, -86457), "BaseRGPartDown")
-                end
+                  local v115 = (findFirstChild2:GetChildren())[499]
 
-                local map = workspace:FindFirstChild("Map")
-                if map then
-                  map:Destroy()
-                end
+                  if not v115 then
+                    warn("Target object not found in Map")
+                    return false
+                  else
+                    v115:Destroy()
 
-                return true
+                    local function f9(size, p10, p11)
+                      local part = Instance.new("Part")
+                      part.Size = size
+                      part.CFrame = CFrame.new(p10)
+                      part.Anchored = true
+                      part.CanCollide = true
+                      part.Material = Enum.Material.Plastic
+                      part.Color = Color3.fromRGB(163, 162, 165)
+                      part.Name = p11
+                      part.Parent = workspace
+
+                      print(p11 .. " created at " .. (tostring(p10)))
+                      return
+                    end
+
+                    local _, hrp = waitForCharacter()
+                    local position3 = hrp and hrp.Position or Vector3.new(0, 10, 0)
+
+                    if v33 == true then
+                      f9(
+                        (Vector3.new(128, 1, 128)), (Vector3.new(position3.X, 1, position3.Z)),
+                        "BaseChar"
+                      )
+
+                      f9(
+                        (Vector3.new(128, 1, 128)),
+                        (Vector3.new(34938.5078125, 132.50500488281, -54576.58203125)),
+                        "BaseCarPart"
+                      )
+
+                      f9(
+                        (Vector3.new(2048, 1, 2048)),
+                        (Vector3.new(35164.015625, 132, -54652.125)), "BaseTruckPart"
+                      )
+
+                      f9(
+                        (Vector3.new(2048, 1, 2048)),
+                        (Vector3.new(-7845.3500976563, 385, 46865.53515625)), "BaseRGPart"
+                      )
+
+                      f9(
+                        (Vector3.new(2048, 1, 2048)),
+                        (Vector3.new(-7845.3500976563, 365, 46865.53515625)), "BaseRGPartDown"
+                      )
+                    else
+                      f9(
+                        (Vector3.new(128, 1, 128)), (Vector3.new(position3.X, 1, position3.Z)),
+                        "BaseChar"
+                      )
+
+                      f9(
+                        (Vector3.new(128, 1, 128)),
+                        (Vector3.new(-21797.74, 1037.11, -26793.34)), "BaseCarPart"
+                      )
+
+                      f9(
+                        (Vector3.new(2048, 1, 2048)), (Vector3.new(-21801, 1015, -26836)),
+                        "BaseTruckPart"
+                      )
+
+                      f9(
+                        (Vector3.new(2048, 1, 2048)), (Vector3.new(-50919, 1005, -86457)),
+                        "BaseRGPart"
+                      )
+
+                      f9(
+                        (Vector3.new(2048, 1, 2048)), (Vector3.new(-50919, 985, -86457)),
+                        "BaseRGPartDown"
+                      )
+                    end
+
+                    local map = workspace:FindFirstChild("Map")
+
+                    if map then
+                      map:Destroy()
+                    else
+                      print("Map folder not found")
+                    end
+
+                    return true
+                  end
+                end
               end
 
               function TweenToJob()
                 local job = game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job
                 job:FireServer("Truck")
+                local character = localPlayer2.Character
+                local humanoidRootPart = character and character:FindFirstChild("HumanoidRootPart")
+                local character2 = localPlayer2.Character
+                local humanoid = character2 and character2:FindFirstChild("Humanoid")
 
-                local _, hrp, hum = waitForCharacter()
-                if not hrp or not hum then
+                if not humanoidRootPart or not humanoid then
+                  return
+                else
+                  humanoidRootPart.Anchored = true
+
+                  local create = tweenService2:Create(
+                    humanoidRootPart, (TweenInfo.new(1, Enum.EasingStyle.Linear)), {
+                      CFrame = (CFrame.new(-21799.8, 1042.65, -26797.7)),
+                    }
+                  )
+
+                  create:Play()
+                  create.Completed:Wait()
+                  task.wait(0.3)
+                  humanoidRootPart.Anchored = false
                   return
                 end
-
-                unseatPlayer(hum)
-                zeroVelocity(hrp)
-                hrp.Anchored = true
-
-                local targetCFrame = CFrame.new(-21799.8, 1042.65, -26797.7)
-                if v33 == true then
-                  targetCFrame = CFrame.new(34938.0234375, 135, -54577.9375)
-                end
-
-                local create = tweenService2:Create(hrp, TweenInfo.new(1, Enum.EasingStyle.Linear), {
-                  CFrame = targetCFrame,
-                })
-                create:Play()
-                create.Completed:Wait()
-                task.wait(0.25)
-
-                if hrp.Parent then
-                  zeroVelocity(hrp)
-                  hrp.CFrame = targetCFrame
-                  hrp.Anchored = false
-                end
-                return
               end
 
               function TakingJob()
                 game.Players.LocalPlayer.CameraMinZoomDistance = 50
 
+                local _, humanoidRootPart2 = waitForCharacter()
+                if not humanoidRootPart2 then
+                  return
+                end
+
+                humanoidRootPart2.Anchored = false
                 local v135 = "Rojod Semarang"
                 local cframe = CFrame.new(-21799.8, 1042.65, -26797.7)
 
@@ -3791,35 +3827,46 @@ end
                 end
 
                 while status.Value == true do
-                  local _, hrp, hum = waitForCharacter()
-                  if not hrp or not hum then
+                  local _, curHrp = waitForCharacter()
+                  if not curHrp then
                     task.wait(0.5)
                     continue
                   end
+                  humanoidRootPart2 = curHrp
 
-                  unseatPlayer(hum)
+                  local v136 = not (workspace.Etc.Waypoint:FindFirstChild("Waypoint"))
+                  local v137 = v136
 
-                  local waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
-                  local billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
-                  local textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
+                  if not v136 then
+                    local wp = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
+                    local bg = wp and wp:FindFirstChild("BillboardGui")
+                    local tl = bg and bg:FindFirstChild("TextLabel")
+                    v137 = (not tl) or (tl.Text ~= v135)
+                  end
 
-                  if waypoint and textLabel and textLabel.Text == v135 then
+                  if v137 then
+                    local waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
+                    local billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
+                    local textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
+
+                    if textLabel and textLabel.Text ~= v135 then
+                      humanoidRootPart2.CFrame = cframe
+                      game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+
+                      local findFirstChildWhichIsA = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA(
+                        "ProximityPrompt", true
+                      )
+
+                      if findFirstChildWhichIsA then
+                        findFirstChildWhichIsA.MaxActivationDistance = 100000
+                        fireproximityprompt(findFirstChildWhichIsA)
+                      end
+                    end
+
+                    task.wait(0.5)
+                  else
                     break
                   end
-
-                  zeroVelocity(hrp)
-                  hrp.CFrame = cframe
-                  hrp.Anchored = false
-
-                  game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
-
-                  local starterPrompt = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA("ProximityPrompt", true)
-                  if starterPrompt then
-                    starterPrompt.MaxActivationDistance = 100000
-                    fireproximityprompt(starterPrompt)
-                  end
-
-                  task.wait(0.5)
                 end
 
                 local char = localPlayer2.Character
@@ -3831,189 +3878,178 @@ end
               end
 
               function SpawningTruck()
-                local _, hrp, hum = waitForCharacter()
-                if not hrp or not hum then
+                local character3 = localPlayer2.Character
+                local humanoidRootPart3 = character3 and character3:FindFirstChild("HumanoidRootPart")
+
+                if not humanoidRootPart3 then
                   return
-                end
-
-                local cframe2, spawner
-                if v33 == true then
-                  spawner = workspace.Etc.Job.Truck.Spawner
-                  cframe2 = CFrame.new(35161.37890625, 134.8, -54681.671875)
                 else
-                  cframe2 = CFrame.new(-21782.941, 1042.03, -26786.959)
-                  spawner = (game.Workspace.Etc.Job.Truck:GetChildren())[5]
-                end
-
-                task.wait(0.2)
-
-                while status.Value == true and not workspace.Vehicles:FindFirstChild(v90) do
-                  local _, curHrp = waitForCharacter()
-                  if not curHrp then
-                    task.wait(0.5)
-                    continue
+                  local cframe2, spawner
+                  if v33 == true then
+                    spawner = workspace.Etc.Job.Truck.Spawner
+                    cframe2 = CFrame.new(35161.37890625, 134.8, -54681.671875)
+                  else
+                    cframe2 = CFrame.new(-21782.941, 1042.03, -26786.959)
+                    spawner = (game.Workspace.Etc.Job.Truck:GetChildren())[5]
                   end
 
-                  zeroVelocity(curHrp)
-                  curHrp.CFrame = cframe2
-                  task.wait(0.15)
+                  task.wait(0.2)
 
-                  local spawnerPart = spawner and spawner:FindFirstChild("Part")
-                  local prompt = (spawnerPart and spawnerPart:FindFirstChild("Prompt"))
-                    or (spawner and spawner:FindFirstChildWhichIsA("ProximityPrompt", true))
-                  if prompt then
-                    prompt.MaxActivationDistance = 100000
-                    fireproximityprompt(prompt)
-                  end
-
-                  for _ = 1, 25 do
-                    if status.Value == false or workspace.Vehicles:FindFirstChild(v90) then
+                  while status.Value == true do
+                    if (workspace.Vehicles:FindFirstChild(v90)) then
                       break
                     end
-                    task.wait(0.2)
+
+                    if not (workspace.Vehicles:FindFirstChild(v90)) then
+                      local _, curHrp = waitForCharacter()
+                      if curHrp then
+                        curHrp.CFrame = cframe2
+                      end
+                      task.wait(0.1)
+                      if spawner and spawner:FindFirstChild("Part") and spawner.Part:FindFirstChild("Prompt") then
+                        fireproximityprompt(spawner.Part.Prompt)
+                      end
+                      task.wait(5)
+                    end
                   end
-                end
 
-                if status.Value == false then
-                  return
-                end
+                  if status.Value == false then
+                    return
+                  end
 
-                local truck = workspace.Vehicles:FindFirstChild(v90)
-                if not truck then
-                  return
-                end
+                  local findFirstChild3 = workspace.Vehicles:FindFirstChild(v90)
+                  if not findFirstChild3 then
+                    return
+                  end
 
-                task.wait(0.3)
+                  local character4 = localPlayer2.Character
+                  local humanoid2 = character4 and character4:FindFirstChild("Humanoid")
+                  local driveSeat = findFirstChild3:FindFirstChild("DriveSeat")
 
-                local _, _, curHum = waitForCharacter()
-                local driveSeat = truck:FindFirstChild("DriveSeat") or truck:WaitForChild("DriveSeat", 3)
-
-                if curHum and driveSeat then
-                  pcall(function()
-                    driveSeat:Sit(curHum)
-                  end)
-
-                  local t0 = os.clock()
-                  while curHum.SeatPart ~= driveSeat and (os.clock() - t0) < 2 do
+                  if humanoid2 and driveSeat then
                     pcall(function()
-                      driveSeat:Sit(curHum)
+                      driveSeat:Sit(humanoid2)
+                      return
                     end)
-                    task.wait(0.1)
+
+                    task.wait(0.2)
+                    if localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid") then
+                      localPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+                    end
                   end
 
-                  task.wait(0.25)
-                  unseatPlayer(curHum)
-                end
+                  local trailer1 = findFirstChild3:FindFirstChild("Trailer1")
 
-                local trailer1 = truck:FindFirstChild("Trailer1")
-                if trailer1 then
-                  trailer1:Destroy()
-                  print("Trailer destroyed to prevent interference.")
-                end
+                  if trailer1 then
+                    trailer1:Destroy()
+                    print("Trailer destroyed to prevent interference.")
+                  end
 
-                local wheels = truck:FindFirstChild("Wheels")
-                if wheels then
-                  wheels:ClearAllChildren()
-                end
+                  if (findFirstChild3:FindFirstChild("Wheels")) then
+                    ;(findFirstChild3:FindFirstChild("Wheels")):ClearAllChildren()
+                  end
 
-                ensureVehiclePrimaryPart(truck)
-                zeroVelocity(truck)
-                return
+                  return
+                end
               end
 
               function MovingCharacterToDestination(p12)
-                local char, hrp, hum = waitForCharacter()
-                local truck = workspace.Vehicles:FindFirstChild(v90)
+                local character5 = localPlayer2.Character
+                local humanoidRootPart4 = character5 and character5:FindFirstChild("HumanoidRootPart")
+                local humanoid3 = character5 and character5:FindFirstChild("Humanoid")
+                local findFirstChild4 = workspace.Vehicles:FindFirstChild(v90)
 
-                if not hrp or not hum or not truck then
+                if not humanoidRootPart4 or not findFirstChild4 or not humanoid3 then
+                  return
+                else
+                  for _, value2 in pairs(character5:GetDescendants()) do
+                    if (value2:IsA("BasePart")) then
+                      value2.CanCollide = false
+                    end
+                  end
+
+                  humanoid3.PlatformStand = true
+
+                  if not findFirstChild4.PrimaryPart then
+                    for _, value3 in ipairs(findFirstChild4:GetDescendants()) do
+                      if (value3:IsA("BasePart")) then
+                        findFirstChild4.PrimaryPart = value3
+                        break
+                      end
+                    end
+                  end
+
+                  local v166 = true
+
+                  task.spawn(function()
+                    while v166 == true do
+                      if findFirstChild4.PrimaryPart then
+                        findFirstChild4:PivotTo(humanoidRootPart4.CFrame + (Vector3.new(5, 0, 0)))
+                      end
+
+                      task.wait(0.1)
+                    end
+
+                    return
+                  end)
+
+                  local cframe3 = CFrame.new(p12.Position + (Vector3.new(0, -10, 0)))
+
+                  local function f10(p13, p14, p15)
+                    local v170 = p15 / 0.1
+                    local v171 = (p14 - p13) / v170
+
+                    for j = 1, v170 do
+                      if status.Value == false then break end
+                      humanoidRootPart4.CFrame = CFrame.new(p13 + v171 * j)
+                      task.wait(0.1 + (math.random()) * 0.05)
+                    end
+
+                    return
+                  end
+
+                  f10(humanoidRootPart4.Position, cframe3.Position, 1.6)
+
+                  v166 = false
+                  humanoidRootPart4.Anchored = true
+
+                  if findFirstChild4.PrimaryPart then
+                    findFirstChild4.PrimaryPart.Anchored = true
+                  end
+
+                  for _, value4 in pairs(character5:GetDescendants()) do
+                    if (value4:IsA("BasePart")) then
+                      value4.CanCollide = true
+                    end
+                  end
+
+                  humanoid3.PlatformStand = false
+
+                  task.spawn(function()
+                    task.wait(0.8)
+
+                    if findFirstChild4.PrimaryPart then
+                      findFirstChild4.PrimaryPart.Anchored = false
+                    end
+
+                    return
+                  end)
+
                   return
                 end
-
-                unseatPlayer(hum)
-
-                local primary = ensureVehiclePrimaryPart(truck)
-                if not primary then
-                  return
-                end
-
-                for _, desc in pairs(char:GetDescendants()) do
-                  if desc:IsA("BasePart") then
-                    desc.CanCollide = false
-                  end
-                end
-
-                hum.PlatformStand = true
-                hrp.Anchored = true
-                primary.Anchored = true
-                zeroVelocity(hrp)
-                zeroVelocity(truck)
-
-                local cframe3 = CFrame.new(p12.Position + Vector3.new(0, -10, 0))
-                local startPos = hrp.Position
-                local endPos = cframe3.Position
-                local steps = 16
-                local delta = (endPos - startPos) / steps
-
-                for j = 1, steps do
-                  if status.Value == false then break end
-                  if not hrp.Parent or not truck.Parent then break end
-
-                  local stepCf = CFrame.new(startPos + delta * j)
-                  hrp.CFrame = stepCf
-                  zeroVelocity(hrp)
-
-                  if primary.Parent then
-                    primary.Anchored = true
-                    truck:PivotTo(stepCf + Vector3.new(5, 0, 0))
-                    zeroVelocity(truck)
-                  end
-
-                  task.wait(0.1 + (math.random()) * 0.05)
-                end
-
-                if hrp.Parent then
-                  hrp.CFrame = cframe3
-                  hrp.Anchored = true
-                  zeroVelocity(hrp)
-                end
-
-                if truck.Parent and primary.Parent then
-                  primary.Anchored = true
-                  truck:PivotTo(cframe3 + Vector3.new(5, 0, 0))
-                  zeroVelocity(truck)
-                end
-
-                for _, desc in pairs(char:GetDescendants()) do
-                  if desc:IsA("BasePart") then
-                    desc.CanCollide = true
-                  end
-                end
-
-                hum.PlatformStand = false
-                return
               end
 
               local sensorAuto2 = parent2.SensorAuto
 
               function CountdownTeleport(p16)
-                local v173 = p16
-
-                do
-                end
-
                 local coreGui = game:GetService("CoreGui")
                 local countdownUI = coreGui:FindFirstChild("CountdownUI")
-                local v174, v175, v176
 
                 if not countdownUI then
                   countdownUI = Instance.new("ScreenGui")
                   countdownUI.Name = "CountdownUI"
                   countdownUI.IgnoreGuiInset = true
                   countdownUI.ResetOnSpawn = false
-
-                  do
-                  end
-
                   countdownUI.Parent = game:GetService("CoreGui")
                 end
 
@@ -4034,35 +4070,22 @@ end
                   CountdownLabel.Text = ""
                 end
 
-                do
-                end
-
                 local findFirstChild5 = workspace.Vehicles:FindFirstChild(v90)
 
                 if not findFirstChild5 then
                   return
                 else
-                  local _, humanoidRootPart5 = waitForCharacter()
+                  local character7 = localPlayer2.Character
+                  local humanoidRootPart5 = character7 and character7:FindFirstChild("HumanoidRootPart")
                   if not humanoidRootPart5 then
                     return
                   end
 
-                  local primary = ensureVehiclePrimaryPart(findFirstChild5)
-                  if primary then
-                    primary.Anchored = true
-                  end
-                  zeroVelocity(findFirstChild5)
-                  findFirstChild5:PivotTo(humanoidRootPart5.CFrame + Vector3.new(5, 0, 0))
+                  findFirstChild5:PivotTo(humanoidRootPart5.CFrame + (Vector3.new(0, 0, 0)))
                   CountdownLabel.Visible = false
 
                   for k = p16, 1, -1 do
-                    if status.Value == false or not findFirstChild5.Parent then
-                      break
-                    end
-                    if primary and primary.Parent then
-                      primary.Anchored = true
-                    end
-                    zeroVelocity(findFirstChild5)
+                    if status.Value == false then break end
                     CountdownLabel.Text = tostring(k)
                     sensorAuto2.AutoStatus.Text = "Delaying Teleport: " .. (tostring(k))
                     task.wait(1)
@@ -4081,54 +4104,17 @@ end
                   return
                 else
                   local findFirstChild6 = workspace.Vehicles:FindFirstChild(v90)
-                  local _, hrp4, humanoid4 = waitForCharacter()
+                  local character8 = localPlayer2.Character
+                  local humanoid4 = character8 and character8:FindFirstChild("Humanoid")
                   local driveSeat2 = findFirstChild6 and findFirstChild6:FindFirstChild("DriveSeat")
-                  local primary = ensureVehiclePrimaryPart(findFirstChild6)
-
-                  if primary and primary.Parent then
-                    primary.Anchored = true
-                  end
-                  zeroVelocity(findFirstChild6)
-
-                  if hrp4 then
-                    zeroVelocity(hrp4)
-                    hrp4.Anchored = false
-                  end
 
                   if humanoid4 and driveSeat2 then
-                    humanoid4.PlatformStand = false
                     pcall(function()
                       driveSeat2:Sit(humanoid4)
+                      return
                     end)
-                    local t0 = os.clock()
-                    while humanoid4.SeatPart ~= driveSeat2 and (os.clock() - t0) < 1.5 do
-                      pcall(function()
-                        driveSeat2:Sit(humanoid4)
-                      end)
-                      task.wait(0.05)
-                    end
-                    task.wait(0.1)
                   end
 
-                  if primary and primary.Parent then
-                    primary.Anchored = false
-                  end
-                  zeroVelocity(findFirstChild6)
-                  task.wait(0.3)
-
-                  game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
-                  task.wait(0.2)
-
-                  local curChar = localPlayer2.Character
-                  local humanoidRootPart7 = curChar and curChar:FindFirstChild("HumanoidRootPart")
-                  if humanoidRootPart7 then
-                    humanoidRootPart7.Anchored = true
-                    task.wait(0.2)
-                    humanoidRootPart7.Anchored = false
-                    task.wait(0.02)
-                  end
-
-                  task.spawn(f11)
                   return
                 end
               end
@@ -4319,102 +4305,82 @@ end
               end
 
               function CarTween(p18)
-                local character9, v223, v225 = waitForCharacter()
+                local character9 = localPlayer2.Character
+                local humanoidRootPart6 = character9 and character9:FindFirstChild("HumanoidRootPart")
+                local humanoid5 = character9 and character9:FindFirstChild("Humanoid")
 
-                if not v223 or not v225 then
+                if not humanoidRootPart6 or not humanoid5 then
                   return
                 else
-                  unseatPlayer(v225)
-                  v223.Anchored = true
-                  zeroVelocity(v223)
+                  humanoidRootPart6.Anchored = false
 
                   for _, value7 in pairs(character9:GetDescendants()) do
-                    if value7:IsA("BasePart") then
+                    if (value7:IsA("BasePart")) then
                       value7.CanCollide = false
                     end
                   end
 
+                  humanoid5.PlatformStand = true
+
                   local findFirstChild7 = workspace.Vehicles:FindFirstChild(v90)
+
                   if not findFirstChild7 then
                     warn("Vehicle not found.")
+                    return
+                  else
+                    if not findFirstChild7.PrimaryPart then
+                      local driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
+
+                      if not driveSeat3 then
+                        return
+                      end
+
+                      findFirstChild7.PrimaryPart = driveSeat3
+                    end
+
+                    local getPivot = findFirstChild7:GetPivot()
+                    local v226 = 4
+                    local position4 = getPivot.Position
+                    local position5 = p18.Position
+                    local v227 = getPivot - getPivot.Position
+                    local v228 = p18 - p18.Position
+
+                    for m = 1, v226 do
+                      local v229 = m / v226
+                      local lerp = position4:Lerp(position5, v229)
+                      local lerp2 = v227:Lerp(v228, v229)
+
+                      findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
+                      task.wait(0.1 + (math.random()) * 0.05)
+                    end
+
                     for _, value8 in pairs(character9:GetDescendants()) do
-                      if value8:IsA("BasePart") then
+                      if (value8:IsA("BasePart")) then
                         value8.CanCollide = true
                       end
                     end
-                    v223.Anchored = false
-                    return
-                  end
 
-                  local primary = ensureVehiclePrimaryPart(findFirstChild7)
-                  if not primary then
-                    for _, value8 in pairs(character9:GetDescendants()) do
-                      if value8:IsA("BasePart") then
-                        value8.CanCollide = true
-                      end
-                    end
-                    v223.Anchored = false
-                    return
-                  end
+                    humanoid5.PlatformStand = false
+                    task.wait(0.1)
 
-                  primary.Anchored = true
-                  zeroVelocity(findFirstChild7)
+                    game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+                    task.wait(0.2)
 
-                  local getPivot = findFirstChild7:GetPivot()
-                  local v226 = 4
-                  local position4 = getPivot.Position
-                  local position5 = p18.Position
-                  local v227 = getPivot - getPivot.Position
-                  local v228 = p18 - p18.Position
+                    local curChar = localPlayer2.Character
+                    local humanoidRootPart7 = curChar and curChar:FindFirstChild("HumanoidRootPart")
 
-                  for m = 1, v226 do
-                    if status.Value == false or not findFirstChild7.Parent then break end
-                    local v229 = m / v226
-                    local lerp = position4:Lerp(position5, v229)
-                    local lerp2 = v227:Lerp(v228, v229)
+                    if not humanoidRootPart7 then
+                      return
+                    else
+                      humanoidRootPart7.Anchored = true
+                      task.wait(0.2)
+                      humanoidRootPart7.Anchored = false
+                      task.wait(0.02)
 
-                    if primary.Parent then
-                      primary.Anchored = true
-                    end
-                    findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
-                    zeroVelocity(findFirstChild7)
-                    task.wait(0.1 + (math.random()) * 0.05)
-                  end
-
-                  if findFirstChild7.Parent and primary.Parent then
-                    primary.Anchored = true
-                    findFirstChild7:PivotTo(p18)
-                    zeroVelocity(findFirstChild7)
-                  end
-
-                  local driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
-                  local charStart = v223.Position
-                  local charEnd = (driveSeat3 and (driveSeat3.Position + Vector3.new(0, 2, 0))) or p18.Position
-                  for m = 1, v226 do
-                    if status.Value == false or not v223.Parent then break end
-                    local v229 = m / v226
-                    v223.CFrame = CFrame.new(charStart:Lerp(charEnd, v229))
-                    zeroVelocity(v223)
-                    task.wait(0.1 + (math.random()) * 0.05)
-                  end
-
-                  if v223.Parent then
-                    v223.CFrame = CFrame.new(charEnd)
-                    zeroVelocity(v223)
-                  end
-
-                  for _, value8 in pairs(character9:GetDescendants()) do
-                    if value8:IsA("BasePart") then
-                      value8.CanCollide = true
+                      task.spawn(f11)
+                      return
                     end
                   end
-
-                  if v223.Parent then
-                    v223.Anchored = true
-                  end
-
-                  task.wait(0.1)
-                  return
                 end
               end
 
@@ -4707,7 +4673,7 @@ end
                     f15()
                     sensorAuto2.AutoStatus.Text = "Taking Truck Job..."
                     TweenToJob()
-                    task.wait(0.5)
+                    task.wait(1)
                     if status.Value == false then break end
                     f15()
                     TakingJob()
@@ -4716,14 +4682,9 @@ end
                     f15()
                     sensorAuto2.AutoStatus.Text = "Spawning Truck..."
                     SpawningTruck()
-                    task.wait(0.5)
+                    task.wait(1)
                     if status.Value == false then break end
                     f15()
-
-                    if not workspace.Vehicles:FindFirstChild(v90) then
-                      task.wait(0.5)
-                      continue
-                    end
 
                     if v33 == true then
                       MovingCharacterToDestination(CFrame.new(-7846.5, 386, 46865.5))
@@ -4732,19 +4693,11 @@ end
                     end
 
                     if status.Value == false then break end
-                    if not workspace.Vehicles:FindFirstChild(v90) then
-                      task.wait(0.5)
-                      continue
-                    end
-
                     f15()
                     CountdownTeleport((tonumber(teleportTime2.Text)) or 37.6)
                     if status.Value == false then break end
-                    if not workspace.Vehicles:FindFirstChild(v90) then
-                      task.wait(0.5)
-                      continue
-                    end
-
+                    f15()
+                    SitInVehicle()
                     f15()
 
                     if v33 == true then
@@ -4752,10 +4705,6 @@ end
                     else
                       CarTween(CFrame.new(-50891.5, 1013.7, -86514.9))
                     end
-
-                    if status.Value == false then break end
-                    f15()
-                    SitInVehicle()
 
                     sensorAuto2.AutoStatus.Text = "Teleport Successful!"
                     f15()
