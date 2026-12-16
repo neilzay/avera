@@ -632,7 +632,7 @@ FarmTab:CreateToggle({
                         if not vehicle or not isRunning() then return end
 
                         if not moveCharacterToDestination(region.destination) then return end
-                        if not countdownTeleport(37.6) then return end
+                        if not countdownTeleport(40) then return end
                         if not sitInVehicle() then return end
                         local waypointBefore = readWaypoint()
                         if not tweenTruck(region.truckDestination) then return end
