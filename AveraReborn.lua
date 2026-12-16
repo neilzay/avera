@@ -283,13 +283,9 @@ local function sendDebugWebhook()
     local vehicle = getVehicleByPlayer()
     local character, root, humanoid = getCharacterParts()
     local seat = vehicle and vehicle:FindFirstChild("DriveSeat", true)
+    -- Keep the snapshot lightweight: avoid scanning every descendant in Workspace.
     local platforms = workspace:FindFirstChild("AveraRebornPlatforms")
-    local platformCount = 0
-    if platforms then
-        for _, item in ipairs(platforms:GetDescendants()) do
-            if item:IsA("BasePart") then platformCount += 1 end
-        end
-    end
+    local platformCount = platforms and #platforms:GetChildren() or 0
 
     local function positionOf(part)
         if not part then return "N/A" end
@@ -306,7 +302,7 @@ local function sendDebugWebhook()
         {name = "Seat Occupant", value = seat and seat.Occupant and seat.Occupant.Parent and seat.Occupant.Parent.Name or "None", inline = true},
         {name = "Player Seated", value = humanoid and humanoid.SeatPart and "Yes" or "No", inline = true},
         {name = "Player Position", value = positionOf(root), inline = false},
-        {name = "Platform Folder", value = platforms and ("Found (" .. platformCount .. " parts)") or "Missing", inline = true},
+        {name = "Platform Folder", value = platforms and ("Found (" .. platformCount .. " direct children)") or "Missing", inline = true},
         {name = "Waypoint", value = tostring(readWaypoint()), inline = true},
         {name = "Current Money", value = formatMoney(readMoney()), inline = true},
         {name = "Total Earnings", value = formatMoney(readTotalEarnings()), inline = true},
@@ -795,6 +791,9 @@ FarmTab:CreateToggle({
                         end
                     end
                     if not isRunning() then break end
+                    -- A failed step can return from the pcall body without yielding.
+                    -- Always yield before retrying to prevent a tight loop/freezing Roblox.
+                    task.wait(1)
                 end
                 farmBusy = false
                 statusText = statusText == "Target Money reached — stopped" and statusText or "Idle"
