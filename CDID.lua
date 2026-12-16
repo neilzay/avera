@@ -3765,10 +3765,10 @@ end
               function TakingJob()
                 game.Players.LocalPlayer.CameraMinZoomDistance = 50
 
-                do
-                end
+                local humanoidRootPart2 = GetHRP()
+                if not humanoidRootPart2 then return end
+                humanoidRootPart2.Anchored = false
 
-                localPlayer2.Character.HumanoidRootPart.Anchored = false
                 local v135 = "Rojod Semarang"
                 local cframe = CFrame.new(-21799.8, 1042.65, -26797.7)
 
@@ -3777,92 +3777,39 @@ end
                   cframe = CFrame.new(34938.0234375, 135, -54577.9375)
                 end
 
+                -- unconditional fire: waypoint text is static per map/side, so comparing it
+                -- to v135 only ever tells you the destination name, never whether a job is
+                -- active. always take a fresh job every time this runs instead, or laps
+                -- after the first silently never re-fire the job remote.
+                humanoidRootPart2.CFrame = cframe
+                game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+
+                local attempts = 0
+                local MAX_ATTEMPTS = 10 -- ~5s of retrying the prompt before giving up this lap
+
                 while true do
-                  -- toggle-off / death guard: stop retrying instead of looping blind
                   if status.Value == false then break end
 
-                  local humanoidRootPart2 = GetHRP()
+                  humanoidRootPart2 = GetHRP()
                   if not humanoidRootPart2 then break end
-                  humanoidRootPart2.Anchored = false
 
-                  do
+                  local prompt = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA("ProximityPrompt", true)
+
+                  if prompt then
+                    prompt.MaxActivationDistance = 100000
+                    fireproximityprompt(prompt)
+                    break -- prompt fired, job taken, move on to spawning
                   end
 
-                  local v136
-                  v136 = not (workspace.Etc.Waypoint:FindFirstChild("Waypoint"))
+                  attempts = attempts + 1
+                  sensorAuto2.AutoStatus.Text = "Waiting for Job Prompt... (" .. attempts .. "/" .. MAX_ATTEMPTS .. ")"
 
-                  local v137
-                  v137 = v136
-
-                  if not v136 then
-                    do
-                    end
-
-                    do
-                    end
-
-                    do
-                    end
-
-                    v137 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
-                      ~= v135
-                  end
-
-                  if v137 then
-                    do
-                    end
-
-                    local waypoint
-                    waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
-
-                    local v138
-                    v138 = waypoint
-
-                    do
-                    end
-
-                    local billboardGui
-                    billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
-
-                    local v139
-                    v139 = billboardGui
-
-                    do
-                    end
-
-                    local textLabel
-                    textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
-
-                    do
-                    end
-
-                    if textLabel and textLabel.Text ~= v135 then
-                      humanoidRootPart2.CFrame = cframe
-
-                      do
-                      end
-
-                      game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
-
-                      do
-                      end
-
-                      local findFirstChildWhichIsA
-
-                      findFirstChildWhichIsA = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA(
-                        "ProximityPrompt", true
-                      )
-
-                      if findFirstChildWhichIsA then
-                        findFirstChildWhichIsA.MaxActivationDistance = 100000
-                        fireproximityprompt(findFirstChildWhichIsA)
-                      end
-                    end
-
-                    task.wait(0.5)
-                  else
+                  if attempts >= MAX_ATTEMPTS then
+                    warn("[AzarineHub] TakingJob: no ProximityPrompt found under workspace.Etc.Job.Truck.Starter after " .. MAX_ATTEMPTS .. " tries - path likely changed")
                     break
                   end
+
+                  task.wait(0.5)
                 end
 
                 local hrpEnd = GetHRP()
