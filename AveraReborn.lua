@@ -368,11 +368,26 @@ end
 local function tweenRoot(targetCFrame, duration)
     local _, root = getCharacterParts()
     if not root then return false end
-    root.Anchored = true
-    local tween = TweenService:Create(root, TweenInfo.new(duration or 1, Enum.EasingStyle.Linear), {CFrame = targetCFrame})
-    tween:Play()
-    local state = tween.Completed:Wait()
-    root.Anchored = false
+
+    local wasAnchored = root.Anchored
+    local ok, state = pcall(function()
+        root.Anchored = true
+        local tween = TweenService:Create(
+            root,
+            TweenInfo.new(math.max(0.1, tonumber(duration) or 1), Enum.EasingStyle.Linear),
+            {CFrame = targetCFrame}
+        )
+        tween:Play()
+        return tween.Completed:Wait()
+    end)
+
+    if root.Parent then
+        root.Anchored = wasAnchored
+    end
+    if not ok then
+        lastError = tostring(state)
+        return false
+    end
     return state == Enum.PlaybackState.Completed and isRunning()
 end
 
@@ -453,48 +468,67 @@ local function moveCharacterToDestination(destination)
     local vehicle = getVehicleByPlayer()
     if not character or not root or not humanoid or not vehicle then return false end
 
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then part.CanCollide = false end
-    end
-    humanoid.PlatformStand = true
-
     if not vehicle.PrimaryPart then
         vehicle.PrimaryPart = vehicle:FindFirstChild("DriveSeat") or vehicle:FindFirstChildWhichIsA("BasePart", true)
     end
     if not vehicle.PrimaryPart then return false end
 
+    local originalPlatformStand = humanoid.PlatformStand
+    local originalAnchored = root.Anchored
+    local originalCollision = {}
     local follow = true
-    task.spawn(function()
-        while follow and isRunning() do
-            if vehicle.PrimaryPart then
-                vehicle:PivotTo(root.CFrame + Vector3.new(5, 0, 0))
+    local followTask
+
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            originalCollision[part] = part.CanCollide
+        end
+    end
+
+    local function cleanup()
+        follow = false
+        if root and root.Parent then root.Anchored = originalAnchored end
+        if humanoid and humanoid.Parent then humanoid.PlatformStand = originalPlatformStand end
+        for part, canCollide in pairs(originalCollision) do
+            if part and part.Parent then part.CanCollide = canCollide end
+        end
+    end
+
+    local ok, result = xpcall(function()
+        for part in pairs(originalCollision) do
+            if part.Parent then part.CanCollide = false end
+        end
+        humanoid.PlatformStand = true
+
+        followTask = task.spawn(function()
+            while follow and isRunning() and vehicle.Parent and root.Parent do
+                if vehicle.PrimaryPart then
+                    vehicle:PivotTo(root.CFrame + Vector3.new(5, 0, 0))
+                end
+                task.wait(0.1)
             end
+        end)
+
+        local goal = destination.Position + Vector3.new(0, -10, 0)
+        local start = root.Position
+        local steps = 16
+        for i = 1, steps do
+            if not isRunning() or not root.Parent or not vehicle.Parent then
+                return false
+            end
+            root.CFrame = CFrame.new(start:Lerp(goal, i / steps))
             task.wait(0.1)
         end
-    end)
+        return isRunning()
+    end, debug.traceback)
 
-    local goal = destination.Position + Vector3.new(0, -10, 0)
-    local start = root.Position
-    local steps = 16
-    for i = 1, steps do
-        if not isRunning() then break end
-        root.CFrame = CFrame.new(start:Lerp(goal, i / steps))
-        task.wait(0.1)
+    cleanup()
+    if not ok then
+        lastError = tostring(result)
+        warn("[Avera movement] " .. tostring(result))
+        return false
     end
-
-    follow = false
-    root.Anchored = true
-    if vehicle.PrimaryPart then vehicle.PrimaryPart.Anchored = true end
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then part.CanCollide = true end
-    end
-    humanoid.PlatformStand = false
-    task.delay(0.8, function()
-        if vehicle and vehicle.Parent and vehicle.PrimaryPart then
-            vehicle.PrimaryPart.Anchored = false
-        end
-    end)
-    return isRunning()
+    return result == true
 end
 
 local function countdownTeleport(seconds)
