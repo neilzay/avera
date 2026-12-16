@@ -326,16 +326,8 @@ local function spawnTruck(region)
     end
     if not vehicle then return nil end
 
-    local seat = vehicle:FindFirstChild("DriveSeat")
-    if seat then
-        pcall(function() seat:Sit(humanoid) end)
-        task.wait(0.2)
-        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-    end
-    local trailer = vehicle:FindFirstChild("Trailer1")
-    if trailer then trailer:Destroy() end
-    local wheels = vehicle:FindFirstChild("Wheels")
-    if wheels then wheels:ClearAllChildren() end
+    -- Keep the truck intact: the delivery job may validate its trailer/wheels.
+    -- Seating is handled at the destination and verified before delivery.
     return vehicle
 end
 
@@ -403,12 +395,35 @@ end
 
 local function sitInVehicle()
     local vehicle = getVehicleByPlayer()
-    local _, _, humanoid = getCharacterParts()
-    local seat = vehicle and vehicle:FindFirstChild("DriveSeat")
-    if vehicle and humanoid and seat then
-        pcall(function() seat:Sit(humanoid) end)
+    local character, root, humanoid = getCharacterParts()
+    local seat = vehicle and vehicle:FindFirstChild("DriveSeat", true)
+    if not vehicle or not character or not root or not humanoid or not seat then
+        statusText = "DriveSeat tidak ditemukan"
+        return false
     end
-    return vehicle ~= nil
+
+    -- Move close enough for the seat interaction, then require server-visible
+    -- occupant state instead of assuming :Sit() succeeded.
+    pcall(function()
+        root.Anchored = false
+        root.CFrame = seat.CFrame * CFrame.new(0, 2.5, 0)
+        humanoid.PlatformStand = false
+        humanoid.Sit = false
+        seat:Sit(humanoid)
+    end)
+
+    local deadline = os.clock() + 6
+    repeat
+        if not isRunning() then return false end
+        if humanoid.SeatPart == seat or seat.Occupant == humanoid then
+            statusText = "Driver seat terkonfirmasi"
+            return true
+        end
+        task.wait(0.15)
+    until os.clock() >= deadline
+
+    statusText = "Gagal masuk DriverSeat — delivery dibatalkan"
+    return false
 end
 
 local function tweenTruck(destination)
