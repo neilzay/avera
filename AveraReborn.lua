@@ -584,23 +584,37 @@ local function tweenTruck(destination)
     end
     if not vehicle.PrimaryPart then return false end
 
-    -- Keep the seated character attached while moving the vehicle model.
-    -- PivotTo alone moves the truck but may leave the seated character behind.
     local start = vehicle:GetPivot()
     local startPos, endPos = start.Position, destination.Position
     local startRot = start - start.Position
     local endRot = destination - destination.Position
+    local seatedAtMidpoint = humanoid.SeatPart ~= nil
+
+    -- Move the truck through the first half, then seat the player before continuing.
     for i = 1, 4 do
         if not isRunning() then return false end
         local alpha = i / 4
         local target = CFrame.new(startPos:Lerp(endPos, alpha)) * startRot:Lerp(endRot, alpha)
-        local current = vehicle:GetPivot()
-        local delta = target * current:Inverse()
         vehicle:PivotTo(target)
-        if humanoid.SeatPart then
-            root.CFrame = delta * root.CFrame
+
+        if i == 2 and not seatedAtMidpoint then
+            task.wait(0.15)
+            if not sitInVehicle() then
+                statusText = "Gagal masuk DriverSeat di tengah perjalanan"
+                return false
+            end
+            seatedAtMidpoint = true
+            -- Refresh references in case the character or vehicle changed during seating.
+            character, root, humanoid = getCharacterParts()
+            vehicle = getVehicleByPlayer()
+            if not character or not root or not humanoid or not vehicle then return false end
         end
         task.wait(0.12)
+    end
+
+    if not (humanoid.SeatPart and humanoid.SeatPart.Name == "DriveSeat") then
+        statusText = "Player tidak terkonfirmasi di DriverSeat saat tiba"
+        return false
     end
 
     local remote = getPath(ReplicatedStorage, "NetworkContainer", "RemoteEvents", "Job")
@@ -735,12 +749,9 @@ FarmTab:CreateToggle({
                         if not moveCharacterToDestination(region.destination) then return end
                         if not sitInVehicle() then return end
                         if not countdownTeleport(cooldownDuration) then return end
-                        if not exitDriveSeat() then return end
-
                         local waypointBefore = readWaypoint()
                         local earningsBefore = readTotalEarnings()
                         if not tweenTruck(region.truckDestination) then return end
-                        if not sitInVehicle() then return end
 
                         statusText = "Verifying delivery..."
                         local waypointChanged = false
