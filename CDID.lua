@@ -439,6 +439,31 @@ local WebhookTab = Window:CreateTab({name = "Webhook", icon = "webhook"})
 
 FarmTab:CreateText({name = "Region", text = selectedRegion or "PlaceId belum dikenali"})
 FarmTab:CreateText({name = "Job", text = "Truck Job • Rojod Semarang / PT CDID Cargo Malang"})
+FarmTab:CreateButton({
+    name = "Unload Avera",
+    callback = function()
+        farmEnabled = false
+        _G.AveraTruckRebuildRunning = false
+        statusText = "Unloaded"
+
+        -- Release character state in case unloading interrupts a movement phase.
+        pcall(function()
+            local character, root, humanoid = getCharacterParts()
+            if root then root.Anchored = false end
+            if humanoid then humanoid.PlatformStand = false end
+            if character then
+                for _, part in ipairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = true
+                    end
+                end
+            end
+        end)
+
+        Window:Unload()
+    end,
+})
+
 FarmTab:CreateToggle({
     name = "Enable Truck Autofarm",
     flag = "TruckAutofarm",
