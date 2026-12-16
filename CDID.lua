@@ -3830,42 +3830,42 @@ end
                   local _, curHrp = waitForCharacter()
                   if not curHrp then
                     task.wait(0.5)
-                    continue
-                  end
-                  humanoidRootPart2 = curHrp
+                  else
+                    humanoidRootPart2 = curHrp
 
-                  local v136 = not (workspace.Etc.Waypoint:FindFirstChild("Waypoint"))
-                  local v137 = v136
+                    local v136 = not (workspace.Etc.Waypoint:FindFirstChild("Waypoint"))
+                    local v137 = v136
 
-                  if not v136 then
-                    local wp = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
-                    local bg = wp and wp:FindFirstChild("BillboardGui")
-                    local tl = bg and bg:FindFirstChild("TextLabel")
-                    v137 = (not tl) or (tl.Text ~= v135)
-                  end
-
-                  if v137 then
-                    local waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
-                    local billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
-                    local textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
-
-                    if textLabel and textLabel.Text ~= v135 then
-                      humanoidRootPart2.CFrame = cframe
-                      game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
-
-                      local findFirstChildWhichIsA = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA(
-                        "ProximityPrompt", true
-                      )
-
-                      if findFirstChildWhichIsA then
-                        findFirstChildWhichIsA.MaxActivationDistance = 100000
-                        fireproximityprompt(findFirstChildWhichIsA)
-                      end
+                    if not v136 then
+                      local wp = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
+                      local bg = wp and wp:FindFirstChild("BillboardGui")
+                      local tl = bg and bg:FindFirstChild("TextLabel")
+                      v137 = (not tl) or (tl.Text ~= v135)
                     end
 
-                    task.wait(0.5)
-                  else
-                    break
+                    if v137 then
+                      local waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
+                      local billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
+                      local textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
+
+                      if textLabel and textLabel.Text ~= v135 then
+                        humanoidRootPart2.CFrame = cframe
+                        game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+
+                        local findFirstChildWhichIsA = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA(
+                          "ProximityPrompt", true
+                        )
+
+                        if findFirstChildWhichIsA then
+                          findFirstChildWhichIsA.MaxActivationDistance = 100000
+                          fireproximityprompt(findFirstChildWhichIsA)
+                        end
+                      end
+
+                      task.wait(0.5)
+                    else
+                      break
+                    end
                   end
                 end
 
