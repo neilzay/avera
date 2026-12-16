@@ -1574,15 +1574,13 @@ end
             )
 
             v34["8a"].ClearTextOnFocus = false
-            v34["8a"].ClipsDescendants = true
-            v34["8a"].TextXAlignment = Enum.TextXAlignment.Left
             v34["8a"].Size = UDim2.new(0.8, 0, 0.8, 0)
             v34["8a"].Position = UDim2.new(0.1, 0, 0.1, 0)
             v34["8a"].BorderColor3 = Color3.fromRGB(0, 0, 0)
             v34["8a"].Text = ""
             v34["8a"].BackgroundTransparency = 1
             v34["8b"] = Instance.new("UITextSizeConstraint", v34["8a"])
-            v34["8b"].MinTextSize = 10
+            v34["8b"].MinTextSize = 20
             v34["8c"] = Instance.new("UIStroke", v34["89"])
             v34["8c"].Transparency = 0.71
             v34["8c"].Thickness = 2
@@ -3462,16 +3460,13 @@ end
               status4.Value = false
 
               local function f4(p4)
-                local url = tostring(p4 or ""):match("^%s*(.-)%s*$")
-                if url == "" then
-                  return ""
-                end
+                local v105 = p4
 
-                url = url:gsub("^https?://[%w%.%-]*discordapp%.com/api/webhooks/", "https://discord.com/api/webhooks/")
-                url = url:gsub("^https?://[%w%.%-]*discord%.com/api/webhooks/", "https://discord.com/api/webhooks/")
-
-                if string.match(url, "^https?://.+") then
-                  return url
+                if (string.find(p4, "https://discord.com/api/webhooks/")) then
+                  return (string.gsub(
+                    p4, "https://discord.com/api/webhooks/",
+                    "https://webhook.lewisakura.moe/api/webhooks/"
+                  ))
                 else
                   warn("[AZARINEHUB] Invalid Discord Webhook URL!")
                   return ""
@@ -3479,16 +3474,12 @@ end
               end
 
               local function f5(p5)
-                if type(p5) ~= "string" then
-                  return "0"
+                local v106 = p5
+
+                do
                 end
 
-                local digits = p5:gsub("[^%d]", "")
-                if digits == "" then
-                  return "0"
-                end
-
-                return digits
+                return (p5:gsub("RP. ", "")):gsub(",", "")
               end
 
               local function f6(p6)
@@ -3519,32 +3510,28 @@ end
               end
 
               local function f8(p8, p9)
-                if not p8 or p8 == "" then
-                  return
-                end
+                local v108 = p9
+                local v109 = p8
 
-                local httpRequest = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)
-                if not httpRequest then
-                  warn("[AZARINEHUB] No HTTP request function available for webhook.")
-                  return
+                do
                 end
 
                 local httpService4 = game:GetService("HttpService")
                 local headers = { ["Content-Type"] = "application/json" }
 
-                local jsonEncode = httpService4:JSONEncode({
+                local jsonEncode = (httpService4:JSONEncode({
                   embeds = {
                     {
                       title = p9.title,
                       color = p9.color,
                       fields = p9.fields,
-                      footer = { text = p9.footer and p9.footer.text or "" },
+                      footer = { text = p9.footer.text },
                     },
                   },
-                })
+                }))
 
-                local ok, resp = pcall(function()
-                  return httpRequest({
+                local v110, v111 = pcall(function()
+                  return request({
                     Url = p8,
                     Method = "POST",
                     Headers = headers,
@@ -3552,122 +3539,21 @@ end
                   })
                 end)
 
-                if not ok then
-                  warn("[AZARINEHUB] Error sending webhook: " .. tostring(resp))
-                  return
+                local v112 = v111
+
+                if v110 then
+                  print("Message sent successfully.")
+                else
+                  print("Error sending message: " .. v111)
                 end
 
-                if type(resp) == "table" then
-                  local code = resp.StatusCode or 0
-                  if (resp.Success == false) or (code ~= 0 and (code < 200 or code >= 300)) then
-                    warn("[AZARINEHUB] Webhook failed HTTP " .. tostring(code) .. ": " .. tostring(resp.Body))
-                    return
-                  end
-                end
-
-                print("Message sent successfully.")
                 return
               end
 
-              local function waitForCharacter()
-                local char = localPlayer2.Character
-                if not char or not char.Parent then
-                  char = localPlayer2.CharacterAdded:Wait()
-                end
-                local hrp = char:FindFirstChild("HumanoidRootPart") or char:WaitForChild("HumanoidRootPart", 10)
-                local hum = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 10)
-                if not hrp or not hum or hum.Health <= 0 then
-                  return nil, nil, nil
-                end
-                return char, hrp, hum
-              end
-
-              local function ensureSafetyFloor(hrp)
-                if not hrp or not hrp.Parent then return end
-                local ray = workspace:Raycast(hrp.Position, Vector3.new(0, -30, 0))
-                if not ray then
-                  local pad = workspace:FindFirstChild("BaseCharRespawn")
-                  if not pad then
-                    pad = Instance.new("Part")
-                    pad.Name = "BaseCharRespawn"
-                    pad.Size = Vector3.new(256, 20, 256)
-                    pad.Anchored = true
-                    pad.CanCollide = true
-                    pad.Material = Enum.Material.Plastic
-                    pad.Color = Color3.fromRGB(163, 162, 165)
-                    pad.Parent = workspace
-                  end
-                  pad.CFrame = CFrame.new(hrp.Position.X, hrp.Position.Y - 14, hrp.Position.Z)
-                end
-              end
-
-              local function zeroVelocity(inst)
-                if not inst then return end
-                if inst:IsA("BasePart") then
-                  inst.AssemblyLinearVelocity = Vector3.zero
-                  inst.AssemblyAngularVelocity = Vector3.zero
-                end
-                for _, desc in ipairs(inst:GetDescendants()) do
-                  if desc:IsA("BasePart") then
-                    desc.AssemblyLinearVelocity = Vector3.zero
-                    desc.AssemblyAngularVelocity = Vector3.zero
-                  end
-                end
-              end
-
-              local function ensureVehiclePrimaryPart(vehicle)
-                if not vehicle then return nil end
-                if vehicle.PrimaryPart and vehicle.PrimaryPart:IsA("BasePart") then
-                  return vehicle.PrimaryPart
-                end
-                local body = vehicle:FindFirstChild("Body")
-                local mainPart = body and body:FindFirstChild("MainPart")
-                if mainPart and mainPart:IsA("BasePart") then
-                  vehicle.PrimaryPart = mainPart
-                  return mainPart
-                end
-                local driveSeat = vehicle:FindFirstChild("DriveSeat")
-                if driveSeat and driveSeat:IsA("BasePart") then
-                  vehicle.PrimaryPart = driveSeat
-                  return driveSeat
-                end
-                for _, desc in ipairs(vehicle:GetDescendants()) do
-                  if desc:IsA("BasePart") then
-                    vehicle.PrimaryPart = desc
-                    return desc
-                  end
-                end
-                return nil
-              end
-
-              local function unseatPlayer(hum)
-                if not hum then return end
-                if hum.SeatPart or hum.Sit then
-                  local seat = hum.SeatPart
-                  hum.Sit = false
-                  hum:ChangeState(Enum.HumanoidStateType.Jumping)
-                  if seat then
-                    local weld = seat:FindFirstChild("SeatWeld")
-                    if weld then
-                      weld:Destroy()
-                    end
-                  end
-                  local t0 = os.clock()
-                  while (hum.SeatPart or hum.Sit) and (os.clock() - t0) < 1.5 do
-                    hum.Sit = false
-                    task.wait(0.05)
-                  end
-                end
-              end
-
-              local tickSession = 0
-
               function tickElapsed()
-                tickSession = tickSession + 1
-                local mySession = tickSession
                 local count = 0
 
-                while status.Value == true and tickSession == mySession do
+                while true do
                   output.Text = string.format(
                     "%02d:%02d:%02d", (math.floor(count / 3600)),
                     (math.floor(count % 3600 / 60)), (math.floor(count % 60))
@@ -3679,9 +3565,21 @@ end
               end
 
               function InitialMap()
+                do
+                end
+
+                do
+                end
+
                 local findFirstChild = (cloneref(game:GetService("Workspace"))):FindFirstChild(
                   "Map", true
                 )
+
+                local v113 = findFirstChild
+                local v114
+
+                do
+                end
 
                 local findFirstChild2 = findFirstChild
                   and findFirstChild:FindFirstChild("Prop", true)
@@ -3690,7 +3588,8 @@ end
                   warn("Map not found")
                   return true
                 else
-                  local v115 = (findFirstChild2:GetChildren())[499]
+                  local v115
+                  v115 = (findFirstChild2:GetChildren())[499]
 
                   if not v115 then
                     warn("Target object not found in Map")
@@ -3699,6 +3598,9 @@ end
                     v115:Destroy()
 
                     local function f9(size, p10, p11)
+                      local v116 = p10
+                      local v117 = p11
+
                       local part = Instance.new("Part")
                       part.Size = size
                       part.CFrame = CFrame.new(p10)
@@ -3713,8 +3615,8 @@ end
                       return
                     end
 
-                    local _, hrp = waitForCharacter()
-                    local position3 = hrp and hrp.Position or Vector3.new(0, 10, 0)
+                    local position3
+                    position3 = localPlayer2.Character.HumanoidRootPart.Position
 
                     if v33 == true then
                       f9(
@@ -3769,7 +3671,11 @@ end
                       )
                     end
 
-                    local map = workspace:FindFirstChild("Map")
+                    do
+                    end
+
+                    local map
+                    map = workspace:FindFirstChild("Map")
 
                     if map then
                       map:Destroy()
@@ -3784,40 +3690,72 @@ end
 
               function TweenToJob()
                 local job = game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job
+                local v118, v119, v120, v121, v122
                 job:FireServer("Truck")
                 local character = localPlayer2.Character
-                local humanoidRootPart = character and character:FindFirstChild("HumanoidRootPart")
-                local character2 = localPlayer2.Character
-                local humanoid = character2 and character2:FindFirstChild("Humanoid")
+                local humanoidRootPart = character
 
-                if not humanoidRootPart or not humanoid then
+                if character then
+                  do
+                  end
+
+                  humanoidRootPart = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+                end
+
+                local character2 = localPlayer2.Character
+                local v123 = humanoidRootPart
+                local humanoid = character2
+
+                if character2 then
+                  do
+                  end
+
+                  humanoid = localPlayer2.Character:FindFirstChild("Humanoid")
+                end
+
+                local v124 = not v123
+
+                do
+                end
+
+                do
+                end
+
+                if v124 or not humanoid then
                   return
                 else
-                  humanoidRootPart.Anchored = true
+                  v123.Anchored = true
 
-                  local create = tweenService2:Create(
-                    humanoidRootPart, (TweenInfo.new(1, Enum.EasingStyle.Linear)), {
-                      CFrame = (CFrame.new(-21799.8, 1042.65, -26797.7)),
-                    }
-                  )
+                  local v125
+                  v125 = tweenService2
+
+                  local create
+
+                  create = tweenService2:Create(v123, (TweenInfo.new(1, Enum.EasingStyle.Linear)), {
+                    CFrame = (CFrame.new(-21799.8, 1042.65, -26797.7)),
+                  })
 
                   create:Play()
+
+                  do
+                  end
+
                   create.Completed:Wait()
                   task.wait(0.3)
-                  humanoidRootPart.Anchored = false
+                  v123.Anchored = false
                   return
                 end
               end
 
               function TakingJob()
+                local v126, v127, v128, v129, v130, v131, v132, v133, v134
                 game.Players.LocalPlayer.CameraMinZoomDistance = 50
 
-                local _, humanoidRootPart2 = waitForCharacter()
-                if not humanoidRootPart2 then
-                  return
+                do
                 end
 
-                humanoidRootPart2.Anchored = false
+                local humanoidRootPart2 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+                localPlayer2.Character.HumanoidRootPart.Anchored = false
                 local v135 = "Rojod Semarang"
                 local cframe = CFrame.new(-21799.8, 1042.65, -26797.7)
 
@@ -3826,119 +3764,195 @@ end
                   cframe = CFrame.new(34938.0234375, 135, -54577.9375)
                 end
 
-                while status.Value == true do
-                  local _, curHrp = waitForCharacter()
-                  if not curHrp then
-                    task.wait(0.5)
-                  else
-                    humanoidRootPart2 = curHrp
+                while true do
+                  do
+                  end
 
-                    local v136 = not (workspace.Etc.Waypoint:FindFirstChild("Waypoint"))
-                    local v137 = v136
+                  local v136
+                  v136 = not (workspace.Etc.Waypoint:FindFirstChild("Waypoint"))
 
-                    if not v136 then
-                      local wp = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
-                      local bg = wp and wp:FindFirstChild("BillboardGui")
-                      local tl = bg and bg:FindFirstChild("TextLabel")
-                      v137 = (not tl) or (tl.Text ~= v135)
+                  local v137
+                  v137 = v136
+
+                  if not v136 then
+                    do
                     end
 
-                    if v137 then
-                      local waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
-                      local billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
-                      local textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
+                    do
+                    end
 
-                      if textLabel and textLabel.Text ~= v135 then
-                        humanoidRootPart2.CFrame = cframe
-                        game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+                    do
+                    end
 
-                        local findFirstChildWhichIsA = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA(
-                          "ProximityPrompt", true
-                        )
+                    v137 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
+                      ~= v135
+                  end
 
-                        if findFirstChildWhichIsA then
-                          findFirstChildWhichIsA.MaxActivationDistance = 100000
-                          fireproximityprompt(findFirstChildWhichIsA)
-                        end
+                  if v137 then
+                    do
+                    end
+
+                    local waypoint
+                    waypoint = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
+
+                    local v138
+                    v138 = waypoint
+
+                    do
+                    end
+
+                    local billboardGui
+                    billboardGui = waypoint and waypoint:FindFirstChild("BillboardGui")
+
+                    local v139
+                    v139 = billboardGui
+
+                    do
+                    end
+
+                    local textLabel
+                    textLabel = billboardGui and billboardGui:FindFirstChild("TextLabel")
+
+                    do
+                    end
+
+                    if textLabel and textLabel.Text ~= v135 then
+                      humanoidRootPart2.CFrame = cframe
+
+                      do
                       end
 
-                      task.wait(0.5)
-                    else
-                      break
+                      game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+
+                      do
+                      end
+
+                      local findFirstChildWhichIsA
+
+                      findFirstChildWhichIsA = workspace.Etc.Job.Truck.Starter:FindFirstChildWhichIsA(
+                        "ProximityPrompt", true
+                      )
+
+                      if findFirstChildWhichIsA then
+                        findFirstChildWhichIsA.MaxActivationDistance = 100000
+                        fireproximityprompt(findFirstChildWhichIsA)
+                      end
                     end
+
+                    task.wait(0.5)
+                  else
+                    break
                   end
                 end
 
-                local char = localPlayer2.Character
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                if hrp then
-                  hrp.Anchored = false
-                end
+                localPlayer2.Character.HumanoidRootPart.Anchored = false
                 return
               end
 
               function SpawningTruck()
                 local character3 = localPlayer2.Character
-                local humanoidRootPart3 = character3 and character3:FindFirstChild("HumanoidRootPart")
+                local humanoidRootPart3 = character3
+                local v140, v141, v142, v143, v144, v145, v146, v147, v148
 
-                if not humanoidRootPart3 then
+                if character3 then
+                  do
+                  end
+
+                  humanoidRootPart3 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+                end
+
+                local v149 = humanoidRootPart3
+                local cframe2, spawner, v150, driveSeat
+
+                if not v149 then
                   return
                 else
-                  local cframe2, spawner
                   if v33 == true then
                     spawner = workspace.Etc.Job.Truck.Spawner
                     cframe2 = CFrame.new(35161.37890625, 134.8, -54681.671875)
                   else
                     cframe2 = CFrame.new(-21782.941, 1042.03, -26786.959)
+
+                    do
+                    end
+
                     spawner = (game.Workspace.Etc.Job.Truck:GetChildren())[5]
                   end
 
                   task.wait(0.2)
 
-                  while status.Value == true do
+                  while true do
+                    do
+                    end
+
                     if (workspace.Vehicles:FindFirstChild(v90)) then
                       break
                     end
 
+                    do
+                    end
+
                     if not (workspace.Vehicles:FindFirstChild(v90)) then
-                      local _, curHrp = waitForCharacter()
-                      if curHrp then
-                        curHrp.CFrame = cframe2
-                      end
+                      v149.CFrame = cframe2
                       task.wait(0.1)
-                      if spawner and spawner:FindFirstChild("Part") and spawner.Part:FindFirstChild("Prompt") then
-                        fireproximityprompt(spawner.Part.Prompt)
-                      end
+                      fireproximityprompt(spawner.Part.Prompt)
                       task.wait(5)
                     end
                   end
 
-                  if status.Value == false then
-                    return
+                  do
                   end
 
-                  local findFirstChild3 = workspace.Vehicles:FindFirstChild(v90)
-                  if not findFirstChild3 then
-                    return
+                  local findFirstChild3
+                  findFirstChild3 = workspace.Vehicles:FindFirstChild(v90)
+
+                  local character4
+                  character4 = localPlayer2.Character
+
+                  local humanoid2
+                  humanoid2 = character4
+
+                  if character4 then
+                    do
+                    end
+
+                    humanoid2 = localPlayer2.Character:FindFirstChild("Humanoid")
                   end
 
-                  local character4 = localPlayer2.Character
-                  local humanoid2 = character4 and character4:FindFirstChild("Humanoid")
-                  local driveSeat = findFirstChild3:FindFirstChild("DriveSeat")
+                  v150 = humanoid2
 
-                  if humanoid2 and driveSeat then
+                  local v151
+                  v151 = findFirstChild3
+
+                  do
+                  end
+
+                  driveSeat = findFirstChild3 and findFirstChild3:FindFirstChild("DriveSeat")
+
+                  local v152
+                  v152 = v150
+
+                  do
+                  end
+
+                  if v150 and driveSeat then
                     pcall(function()
-                      driveSeat:Sit(humanoid2)
+                      local v153 = driveSeat
+                      driveSeat:Sit(v150)
                       return
                     end)
 
                     task.wait(0.2)
-                    if localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid") then
-                      localPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+
+                    do
                     end
+
+                    localPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
                   end
 
-                  local trailer1 = findFirstChild3:FindFirstChild("Trailer1")
+                  local trailer1
+                  trailer1 = findFirstChild3
+                  trailer1 = findFirstChild3 and findFirstChild3:FindFirstChild("Trailer1")
 
                   if trailer1 then
                     trailer1:Destroy()
@@ -3946,6 +3960,9 @@ end
                   end
 
                   if (findFirstChild3:FindFirstChild("Wheels")) then
+                    do
+                    end
+
                     ;(findFirstChild3:FindFirstChild("Wheels")):ClearAllChildren()
                   end
 
@@ -3955,23 +3972,68 @@ end
 
               function MovingCharacterToDestination(p12)
                 local character5 = localPlayer2.Character
-                local humanoidRootPart4 = character5 and character5:FindFirstChild("HumanoidRootPart")
-                local humanoid3 = character5 and character5:FindFirstChild("Humanoid")
-                local findFirstChild4 = workspace.Vehicles:FindFirstChild(v90)
+                local humanoidRootPart4 = character5
+                local v154 = p12
+                local v155, v156, v157, v158, v159, v160
 
-                if not humanoidRootPart4 or not findFirstChild4 or not humanoid3 then
+                if character5 then
+                  do
+                  end
+
+                  humanoidRootPart4 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+                end
+
+                local v161 = humanoidRootPart4
+                local character6 = localPlayer2.Character
+                local humanoid3 = character6
+
+                if character6 then
+                  do
+                  end
+
+                  humanoid3 = localPlayer2.Character:FindFirstChild("Humanoid")
+                end
+
+                local v162 = humanoid3
+
+                do
+                end
+
+                local findFirstChild4 = (workspace.Vehicles:FindFirstChild(v90))
+                local v163 = v161
+                local v164 = v161
+
+                if v161 then
+                  local v165
+                  v165 = findFirstChild4
+
+                  do
+                  end
+
+                  v164 = findFirstChild4 and v162
+                end
+
+                local v166
+
+                if not v164 then
                   return
                 else
-                  for _, value2 in pairs(character5:GetDescendants()) do
+                  do
+                  end
+
+                  for key2, value2 in pairs(localPlayer2.Character:GetDescendants()) do
                     if (value2:IsA("BasePart")) then
                       value2.CanCollide = false
                     end
                   end
 
-                  humanoid3.PlatformStand = true
+                  v162.PlatformStand = true
 
                   if not findFirstChild4.PrimaryPart then
-                    for _, value3 in ipairs(findFirstChild4:GetDescendants()) do
+                    local v167
+                    v167 = findFirstChild4
+
+                    for index, value3 in ipairs(findFirstChild4:GetDescendants()) do
                       if (value3:IsA("BasePart")) then
                         findFirstChild4.PrimaryPart = value3
                         break
@@ -3979,12 +4041,14 @@ end
                     end
                   end
 
-                  local v166 = true
+                  v166 = true
 
                   task.spawn(function()
                     while v166 == true do
                       if findFirstChild4.PrimaryPart then
-                        findFirstChild4:PivotTo(humanoidRootPart4.CFrame + (Vector3.new(5, 0, 0)))
+                        local v168
+                        v168 = findFirstChild4
+                        findFirstChild4:PivotTo(v161.CFrame + (Vector3.new(5, 0, 0)))
                       end
 
                       task.wait(0.1)
@@ -3993,37 +4057,42 @@ end
                     return
                   end)
 
-                  local cframe3 = CFrame.new(p12.Position + (Vector3.new(0, -10, 0)))
+                  local cframe3
+                  cframe3 = CFrame.new(p12.Position + (Vector3.new(0, -10, 0)))
 
                   local function f10(p13, p14, p15)
+                    local v169 = p13
                     local v170 = p15 / 0.1
                     local v171 = (p14 - p13) / v170
+                    local v172 = v170
 
                     for j = 1, v170 do
-                      if status.Value == false then break end
-                      humanoidRootPart4.CFrame = CFrame.new(p13 + v171 * j)
+                      v161.CFrame = CFrame.new(p13 + v171 * j)
                       task.wait(0.1 + (math.random()) * 0.05)
                     end
 
                     return
                   end
 
-                  f10(humanoidRootPart4.Position, cframe3.Position, 1.6)
+                  f10(v161.Position, cframe3.Position, 1.6)
 
                   v166 = false
-                  humanoidRootPart4.Anchored = true
+                  v161.Anchored = true
 
                   if findFirstChild4.PrimaryPart then
                     findFirstChild4.PrimaryPart.Anchored = true
                   end
 
-                  for _, value4 in pairs(character5:GetDescendants()) do
+                  do
+                  end
+
+                  for key3, value4 in pairs(localPlayer2.Character:GetDescendants()) do
                     if (value4:IsA("BasePart")) then
                       value4.CanCollide = true
                     end
                   end
 
-                  humanoid3.PlatformStand = false
+                  v162.PlatformStand = false
 
                   task.spawn(function()
                     task.wait(0.8)
@@ -4042,14 +4111,24 @@ end
               local sensorAuto2 = parent2.SensorAuto
 
               function CountdownTeleport(p16)
+                local v173 = p16
+
+                do
+                end
+
                 local coreGui = game:GetService("CoreGui")
                 local countdownUI = coreGui:FindFirstChild("CountdownUI")
+                local v174, v175, v176
 
                 if not countdownUI then
                   countdownUI = Instance.new("ScreenGui")
                   countdownUI.Name = "CountdownUI"
                   countdownUI.IgnoreGuiInset = true
                   countdownUI.ResetOnSpawn = false
+
+                  do
+                  end
+
                   countdownUI.Parent = game:GetService("CoreGui")
                 end
 
@@ -4070,22 +4149,31 @@ end
                   CountdownLabel.Text = ""
                 end
 
+                do
+                end
+
                 local findFirstChild5 = workspace.Vehicles:FindFirstChild(v90)
 
                 if not findFirstChild5 then
                   return
                 else
-                  local character7 = localPlayer2.Character
-                  local humanoidRootPart5 = character7 and character7:FindFirstChild("HumanoidRootPart")
-                  if not humanoidRootPart5 then
-                    return
+                  local character7
+                  character7 = localPlayer2.Character
+
+                  local humanoidRootPart5
+                  humanoidRootPart5 = character7
+
+                  if character7 then
+                    do
+                    end
+
+                    humanoidRootPart5 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
                   end
 
                   findFirstChild5:PivotTo(humanoidRootPart5.CFrame + (Vector3.new(0, 0, 0)))
                   CountdownLabel.Visible = false
 
                   for k = p16, 1, -1 do
-                    if status.Value == false then break end
                     CountdownLabel.Text = tostring(k)
                     sensorAuto2.AutoStatus.Text = "Delaying Teleport: " .. (tostring(k))
                     task.wait(1)
@@ -4098,19 +4186,51 @@ end
 
               function SitInVehicle()
                 local vehicles = workspace.Vehicles
+                local v177, v178, v179, v180, driveSeat2
 
                 if not (vehicles:FindFirstChild(v90)) then
                   warn("Vehicle not found.")
                   return
                 else
-                  local findFirstChild6 = workspace.Vehicles:FindFirstChild(v90)
-                  local character8 = localPlayer2.Character
-                  local humanoid4 = character8 and character8:FindFirstChild("Humanoid")
-                  local driveSeat2 = findFirstChild6 and findFirstChild6:FindFirstChild("DriveSeat")
+                  do
+                  end
 
-                  if humanoid4 and driveSeat2 then
+                  local findFirstChild6
+                  findFirstChild6 = workspace.Vehicles:FindFirstChild(v90)
+
+                  local character8
+                  character8 = localPlayer2.Character
+
+                  local humanoid4
+                  humanoid4 = character8
+
+                  if character8 then
+                    do
+                    end
+
+                    humanoid4 = localPlayer2.Character:FindFirstChild("Humanoid")
+                  end
+
+                  v180 = humanoid4
+
+                  local v181
+                  v181 = findFirstChild6
+
+                  do
+                  end
+
+                  driveSeat2 = findFirstChild6 and findFirstChild6:FindFirstChild("DriveSeat")
+
+                  local v182
+                  v182 = v180
+
+                  do
+                  end
+
+                  if v180 and driveSeat2 then
                     pcall(function()
-                      driveSeat2:Sit(humanoid4)
+                      local v183 = driveSeat2
+                      driveSeat2:Sit(v180)
                       return
                     end)
                   end
@@ -4122,87 +4242,78 @@ end
               local v184
 
               local function f11()
-                local cashRaw = "Rp. 0"
-                pcall(function()
-                  cashRaw = game.Players.LocalPlayer.PlayerGui.Main.Container.Hub.CashFrame.Frame.TextLabel.Text
-                end)
+                local v185 = f5(game.Players.LocalPlayer.PlayerGui.Main.Container.Hub.CashFrame.Frame.TextLabel.Text)
 
-                local earnRaw = "Rp. 0"
-                pcall(function()
-                  earnRaw = game:GetService("Players").LocalPlayer.PlayerGui.PhoneUI.HolderHP.Homescreen.ProfileScreen.MainFrame.EarningFrame.Value.Text
-                end)
-
-                local text3 = "Unknown"
-                pcall(function()
-                  local wp = workspace.Etc.Waypoint:FindFirstChild("Waypoint")
-                  local bg = wp and wp:FindFirstChild("BillboardGui")
-                  local tl = bg and bg:FindFirstChild("TextLabel")
-                  if tl then
-                    text3 = tl.Text
-                  end
-                end)
-
-                local v185 = f5(cashRaw)
-                local v186 = f5(earnRaw)
-                local v185Num = tonumber(v185) or 0
-                local v186Num = tonumber(v186) or 0
-
-                local v187 = v184 and (os.time() - v184) or 0
-                if v187 < 0 then v187 = 0 end
-                local v188 = f6(v187)
-                local v189 = 0
-
-                if v187 > 0 then
-                  v189 = math.floor(v186Num / (v187 / 3600))
+                do
                 end
 
-                output2.Text = earnRaw
+                local v186 = f5((game:GetService("Players")).LocalPlayer.PlayerGui.PhoneUI.HolderHP.Homescreen.ProfileScreen.MainFrame.EarningFrame.Value.Text)
+                local text3 = game.Workspace.Etc.Waypoint.Waypoint.BillboardGui.TextLabel.Text
+                local v187 = (os.time()) - v184
+                local v188 = f6(v187)
+                local v189 = 0
+                local v190, v191
+
+                if v187 > 0 then
+                  v189 = math.floor(v186 / (v187 / 3600))
+                end
+
+                do
+                end
+
+                output2.Text = (game:GetService("Players")).LocalPlayer.PlayerGui.PhoneUI.HolderHP.Homescreen.ProfileScreen.MainFrame.EarningFrame.Value.Text
                 output3.Text = (f7(v189)) .. " / Hour"
-                output4.Text = cashRaw
+                output4.Text = game.Players.LocalPlayer.PlayerGui.Main.Container.Hub.CashFrame.Frame.TextLabel.Text
 
                 if status2.Value == true then
-                  local v192 = tonumber((convertAbbreviatedInput(teleportTime.Text)))
+                  local v192
+                  v192 = tonumber(convertAbbreviatedInput(teleportTime.Text))
 
-                  if v192 and v186Num >= v192 then
+                  if (tonumber(v186)) >= v192 then
+                    do
+                    end
+
                     game.Players.LocalPlayer:Kick("[AzarineHub] Target Earnings has been reached!")
                   end
 
-                  if v192 then
-                    output5.Text = f7(v192)
+                  output5.Text = f7(convertAbbreviatedInput(teleportTime.Text))
+
+                  local v193
+                  v193 = (v192 - (tonumber(v185))) / (v189 / 3600)
+
+                  local v194
+                  v194 = math.floor(v193 / 86400)
+
+                  local v195
+                  v195 = math.floor(v193 % 86400 / 3600)
+
+                  local v196
+                  v196 = math.floor(v193 % 3600 / 60)
+
+                  local v197
+                  v197 = math.floor(v193 % 60)
+
+                  local function f12(p17)
+                    return string.format("%02d", p17)
                   end
 
-                  if v192 and v189 > 0 then
-                    local v193 = math.max(0, (v192 - v185Num) / (v189 / 3600))
-                    local v194 = math.floor(v193 / 86400)
-                    local v195 = math.floor(v193 % 86400 / 3600)
-                    local v196 = math.floor(v193 % 3600 / 60)
-                    local v197 = math.floor(v193 % 60)
-
-                    local function f12(p17)
-                      return string.format("%02d", p17)
-                    end
-
-                    output6.Text = (f12(v194)) .. ":" .. (f12(v195)) .. ":" .. (f12(v196)) .. ":"
-                      .. (f12(v197))
-                  else
-                    output6.Text = "00:00:00:00"
-                  end
+                  output6.Text = (f12(v194)) .. ":" .. (f12(v195)) .. ":" .. (f12(v196)) .. ":"
+                    .. (f12(v197))
                 end
 
-                local rawWebhookUrl = ""
-                pcall(function()
-                  rawWebhookUrl = webhook.WURL.Frame.URL.Text
-                end)
+                if webhook.WURL.Frame.URL.Text ~= "" then
+                  local value5
+                  value5 = f7(v185)
 
-                local cleanWebhookUrl = f4(rawWebhookUrl)
-                if cleanWebhookUrl ~= "" then
-                  local value5 = f7(v185Num)
-                  local value6 = f7(v186Num)
-                  local v198 = f7(v189)
+                  local value6
+                  value6 = f7(v186)
+
+                  local v198
+                  v198 = f7(v189)
 
                   warn("Mengirim webhook...")
 
-                  f8(cleanWebhookUrl, {
+                  f8((f4(webhook.WURL.Frame.URL.Text)), {
                     title = "📊 Autofarm Logs",
                     color = 16753920,
                     fields = {
@@ -4305,31 +4416,66 @@ end
               end
 
               function CarTween(p18)
+                local v211 = p18
                 local character9 = localPlayer2.Character
-                local humanoidRootPart6 = character9 and character9:FindFirstChild("HumanoidRootPart")
-                local humanoid5 = character9 and character9:FindFirstChild("Humanoid")
+                local humanoidRootPart6 = character9
+                local v212, v213, v214, v215, v216, v217, v218, v219, v220, v221, v222
 
-                if not humanoidRootPart6 or not humanoid5 then
+                if character9 then
+                  do
+                  end
+
+                  humanoidRootPart6 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+                end
+
+                local character10 = localPlayer2.Character
+                local v223 = humanoidRootPart6
+                local humanoid5 = character10
+
+                if character10 then
+                  do
+                  end
+
+                  humanoid5 = localPlayer2.Character:FindFirstChild("Humanoid")
+                end
+
+                local v224 = not v223
+                local v225 = humanoid5
+
+                do
+                end
+
+                local text4, getPivot, v226, position4, position5, v227, v228, humanoidRootPart7
+
+                if v224 or not v225 then
                   return
                 else
-                  humanoidRootPart6.Anchored = false
+                  v223.Anchored = false
 
-                  for _, value7 in pairs(character9:GetDescendants()) do
+                  do
+                  end
+
+                  for key4, value7 in pairs(localPlayer2.Character:GetDescendants()) do
                     if (value7:IsA("BasePart")) then
                       value7.CanCollide = false
                     end
                   end
 
-                  humanoid5.PlatformStand = true
+                  v225.PlatformStand = true
 
-                  local findFirstChild7 = workspace.Vehicles:FindFirstChild(v90)
+                  do
+                  end
+
+                  local findFirstChild7
+                  findFirstChild7 = workspace.Vehicles:FindFirstChild(v90)
 
                   if not findFirstChild7 then
                     warn("Vehicle not found.")
                     return
                   else
                     if not findFirstChild7.PrimaryPart then
-                      local driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
+                      local driveSeat3
+                      driveSeat3 = findFirstChild7:FindFirstChild("DriveSeat")
 
                       if not driveSeat3 then
                         return
@@ -4338,47 +4484,82 @@ end
                       findFirstChild7.PrimaryPart = driveSeat3
                     end
 
-                    local getPivot = findFirstChild7:GetPivot()
-                    local v226 = 4
-                    local position4 = getPivot.Position
-                    local position5 = p18.Position
-                    local v227 = getPivot - getPivot.Position
-                    local v228 = p18 - p18.Position
-
-                    for m = 1, v226 do
-                      local v229 = m / v226
-                      local lerp = position4:Lerp(position5, v229)
-                      local lerp2 = v227:Lerp(v228, v229)
-
-                      findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
-                      task.wait(0.1 + (math.random()) * 0.05)
-                    end
-
-                    for _, value8 in pairs(character9:GetDescendants()) do
-                      if (value8:IsA("BasePart")) then
-                        value8.CanCollide = true
+                    do
+                      do
                       end
-                    end
 
-                    humanoid5.PlatformStand = false
-                    task.wait(0.1)
+                      do
+                      end
 
-                    game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
-                    task.wait(0.2)
+                      do
+                      end
 
-                    local curChar = localPlayer2.Character
-                    local humanoidRootPart7 = curChar and curChar:FindFirstChild("HumanoidRootPart")
+                      text4 = (((workspace.Etc.Waypoint:FindFirstChild("Waypoint")):FindFirstChild("BillboardGui")):FindFirstChild("TextLabel")).Text
+                        getPivot = findFirstChild7:GetPivot()
 
-                    if not humanoidRootPart7 then
-                      return
-                    else
-                      humanoidRootPart7.Anchored = true
-                      task.wait(0.2)
-                      humanoidRootPart7.Anchored = false
-                      task.wait(0.02)
+                        if v33 == true then
+                          v226 = 4
+                        else
+                          v226 = 4
+                        end
 
-                      task.spawn(f11)
-                      return
+                        position4 = getPivot.Position
+                        position5 = p18.Position
+                        v227 = getPivot - getPivot.Position
+                        v228 = p18 - p18.Position
+
+                        for m = 1, v226 do
+                          local v229
+                          v229 = m / v226
+
+                          local lerp
+                          lerp = position4:Lerp(position5, v229)
+
+                          local lerp2
+                          lerp2 = v227:Lerp(v228, v229)
+
+                          findFirstChild7:PivotTo((CFrame.new(lerp)) * lerp2)
+                          task.wait(0.1 + (math.random()) * 0.05)
+                        end
+
+                        do
+                        end
+
+                        for key5, value8 in pairs(localPlayer2.Character:GetDescendants()) do
+                          if (value8:IsA("BasePart")) then
+                            value8.CanCollide = true
+                          end
+                        end
+
+                        v225.PlatformStand = false
+                        task.wait(0.1)
+
+                        do
+                        end
+
+                        game.ReplicatedStorage.NetworkContainer.RemoteEvents.Job:FireServer("Truck")
+                        task.wait(0.2)
+
+                        do
+                        end
+
+                        humanoidRootPart7 = localPlayer2.Character:FindFirstChild("HumanoidRootPart")
+
+                        if not humanoidRootPart7 then
+                          return
+                        else
+                          humanoidRootPart7.Anchored = true
+                          task.wait(0.2)
+                          humanoidRootPart7.Anchored = false
+                          task.wait(0.02)
+
+                          ;(coroutine.wrap(function()
+                            f11()
+                            return
+                          end))()
+
+                          return
+                        end
                     end
                   end
                 end
@@ -4600,7 +4781,6 @@ end
               end
 
               local farmRunning = false
-              local respawnConn = nil
 
               ;(status:GetPropertyChangedSignal("Value")):Connect(function()
                 if status.Value == true and not farmRunning then
@@ -4624,30 +4804,15 @@ end
                   wait(0.5)
                   ;(settings()).Rendering.QualityLevel = 5
 
-                  local function disableJump(char)
-                    local h = char and char:FindFirstChildOfClass("Humanoid")
-                    if h then
-                      if h.UseJumpPower then
-                        h.JumpPower = 0
-                      else
-                        h.JumpHeight = 0
-                      end
-                    end
+                  if (localPlayer.Character:FindFirstChildOfClass("Humanoid")).UseJumpPower then
+                    local character11
+                    character11 = localPlayer.Character
+                    ;(character11:FindFirstChildOfClass("Humanoid")).JumpPower = 0
+                  else
+                    local character12
+                    character12 = localPlayer.Character
+                    ;(character12:FindFirstChildOfClass("Humanoid")).JumpHeight = 0
                   end
-
-                  disableJump(localPlayer.Character)
-
-                  if respawnConn then
-                    respawnConn:Disconnect()
-                  end
-                  respawnConn = localPlayer2.CharacterAdded:Connect(function(newChar)
-                    if not farmRunning then return end
-                    local hrp = newChar:WaitForChild("HumanoidRootPart", 10)
-                    if hrp then
-                      ensureSafetyFloor(hrp)
-                    end
-                    disableJump(newChar)
-                  end)
 
                   if status2.Value == true then
                     output5.Text = f7(convertAbbreviatedInput(teleportTime.Text))
@@ -4713,10 +4878,6 @@ end
 
                   -- toggled off: stop cleanly, restore jump, drop the sensor cover
                   farmRunning = false
-                  if respawnConn then
-                    respawnConn:Disconnect()
-                    respawnConn = nil
-                  end
                   sensorAuto2.Visible = false
 
                   do
