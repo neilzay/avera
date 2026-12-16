@@ -274,6 +274,72 @@ local function sendWebhook()
     return false, "HTTP " .. tostring(code or "unknown")
 end
 
+
+local function sendDebugWebhook()
+    if webhookUrl == "" then return false, "Webhook URL belum diisi" end
+    local req = requestFunction()
+    if not req then return false, "Executor tidak menyediakan HTTP request" end
+
+    local vehicle = getVehicleByPlayer()
+    local character, root, humanoid = getCharacterParts()
+    local seat = vehicle and vehicle:FindFirstChild("DriveSeat", true)
+    local platforms = workspace:FindFirstChild("AveraRebornPlatforms")
+    local platformCount = 0
+    if platforms then
+        for _, item in ipairs(platforms:GetDescendants()) do
+            if item:IsA("BasePart") then platformCount += 1 end
+        end
+    end
+
+    local function positionOf(part)
+        if not part then return "N/A" end
+        local p = part.Position
+        return string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
+    end
+
+    local fields = {
+        {name = "Region", value = selectedRegion or "Unknown", inline = true},
+        {name = "Autofarm Status", value = tostring(statusText or "Unknown"), inline = true},
+        {name = "Truck Found", value = vehicle and "Yes" or "No", inline = true},
+        {name = "Truck Position", value = positionOf(vehicle and vehicle.PrimaryPart or (vehicle and vehicle:FindFirstChildWhichIsA("BasePart", true))), inline = false},
+        {name = "DriveSeat", value = seat and "Found" or "Missing", inline = true},
+        {name = "Seat Occupant", value = seat and seat.Occupant and seat.Occupant.Parent and seat.Occupant.Parent.Name or "None", inline = true},
+        {name = "Player Seated", value = humanoid and humanoid.SeatPart and "Yes" or "No", inline = true},
+        {name = "Player Position", value = positionOf(root), inline = false},
+        {name = "Platform Folder", value = platforms and ("Found (" .. platformCount .. " parts)") or "Missing", inline = true},
+        {name = "Waypoint", value = tostring(readWaypoint()), inline = true},
+        {name = "Current Money", value = formatMoney(readMoney()), inline = true},
+        {name = "Total Earnings", value = formatMoney(readTotalEarnings()), inline = true},
+        {name = "Last Error", value = tostring(lastError or "None"):sub(1, 900), inline = false},
+    }
+
+    local payload = {
+        embeds = {{
+            title = "🛠️ Avera Reborn • Debug Snapshot",
+            color = 15158332,
+            fields = fields,
+            footer = {text = "Avera • Manual debug report"},
+            timestamp = DateTime.now():ToIsoDate(),
+        }},
+    }
+
+    local ok, response = pcall(function()
+        return req({
+            Url = webhookUrl,
+            Method = "POST",
+            Headers = {["Content-Type"] = "application/json"},
+            Body = HttpService:JSONEncode(payload),
+        })
+    end)
+    if not ok then return false, tostring(response) end
+    local code = response and (response.StatusCode or response.Status)
+    if code and tonumber(code) and tonumber(code) >= 200 and tonumber(code) < 300 then
+        return true, "Debug log terkirim"
+    end
+    if response and response.Success == true then return true, "Debug log terkirim" end
+    return false, "HTTP " .. tostring(code or "unknown")
+end
+
 local function isRunning()
     return farmEnabled
 end
@@ -772,6 +838,13 @@ WebhookTab:CreateButton({
     callback = function()
         local ok, message = sendWebhook()
         Window:Notify({title = ok and "Webhook OK" or "Webhook failed", content = message})
+    end,
+})
+WebhookTab:CreateButton({
+    name = "Send Debug Log",
+    callback = function()
+        local ok, message = sendDebugWebhook()
+        Window:Notify({title = ok and "Debug log sent" or "Debug log failed", content = message})
     end,
 })
 WebhookTab:CreateButton({
