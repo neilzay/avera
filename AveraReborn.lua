@@ -648,7 +648,7 @@ local Window = Rayfield:CreateWindow({
     name = "Avera Reborn • CDID",
     subtitle = "Truck Job • Rebuilt Flow",
     sidebarLayout = true,
-    configuration = {autoSave = true, autoLoad = true, fileName = "AveraReborn"},
+    configuration = {autoSave = true, autoLoad = false, fileName = "AveraReborn"}, -- Do not restore Autofarm ON from old config
 })
 
 local FarmTab = Window:CreateTab({name = "Autofarm", icon = "truck"})
@@ -700,7 +700,8 @@ FarmTab:CreateSlider({
 
 FarmTab:CreateToggle({
     name = "Enable Truck Autofarm",
-    flag = "TruckAutofarm",
+    -- Intentionally no persisted flag: every execution starts with Autofarm OFF.
+
     callback = function(value)
         if value and not selectedRegion then
             Window:Notify({title = "Region tidak didukung", content = "Script ini hanya mengenali PlaceId Jawa Tengah dan Jawa Timur."})
