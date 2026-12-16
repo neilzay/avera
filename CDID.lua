@@ -38,7 +38,7 @@ local statusText = "Idle"
 local lastError = nil
 
 local PLACE_CENTRAL_JAVA = 110369730911940
-local PLACE_EAST_JAVA = 9508940498
+local PLACE_EAST_JAVA = 110369730911937
 
 local REGIONS = {
     ["Jawa Tengah"] = {
