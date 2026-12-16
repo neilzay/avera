@@ -68,13 +68,43 @@ end
 local function parseAmount(value)
     if typeof(value) == "number" then return value end
     if not value then return 0 end
-    local s = tostring(value):lower():gsub("[%s,rp]", "")
+
+    -- Support Indonesian grouping (1.234.567), US grouping (1,234,567),
+    -- and abbreviated values (1,5k / 1.5m).
+    local s = tostring(value):lower():gsub("%s+", ""):gsub("rp", "")
+    s = s:gsub("[^%d%.,kmb%-]", "")
+
     local multiplier = 1
     local suffix = s:sub(-1)
     if suffix == "k" then multiplier = 1e3; s = s:sub(1, -2)
     elseif suffix == "m" then multiplier = 1e6; s = s:sub(1, -2)
     elseif suffix == "b" then multiplier = 1e9; s = s:sub(1, -2) end
-    s = s:gsub(",", "")
+
+    local lastDot = s:match(".*()%.")
+    local lastComma = s:match(".*(),")
+    if lastDot and lastComma then
+        -- The last punctuation is the decimal separator; the other is grouping.
+        if lastComma > lastDot then
+            s = s:gsub("%.", ""):gsub(",", ".")
+        else
+            s = s:gsub(",", "")
+        end
+    elseif lastComma then
+        local decimals = #s - lastComma
+        if multiplier ~= 1 and decimals <= 2 then
+            s = s:gsub(",", ".")
+        elseif decimals == 1 or decimals == 2 then
+            s = s:gsub(",", ".")
+        else
+            s = s:gsub(",", "")
+        end
+    elseif lastDot then
+        local decimals = #s - lastDot
+        if decimals == 3 or s:find("%..*%.") then
+            s = s:gsub("%.", "")
+        end
+    end
+
     return (tonumber(s) or 0) * multiplier
 end
 
