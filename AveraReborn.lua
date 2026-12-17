@@ -42,6 +42,10 @@ local cooldownGui, cooldownFrame, cooldownLabel
 local PLACE_CENTRAL_JAVA = 110369730911940
 local PLACE_EAST_JAVA = 110369730911937
 
+local FLIGHT_SPEED = 500
+local FLIGHT_ALTITUDE = 340
+local FLIGHT_CRUISE_RADIUS = 80
+
 local REGIONS = {
     ["Jawa Tengah"] = {
         waypoint = "Rojod Semarang",
@@ -201,9 +205,43 @@ local function readTotalEarnings()
     return earnings and parseAmount(earnings.Text) or 0
 end
 
+local function readLiveWaypoint()
+    local folder = getPath(workspace, "Etc", "Waypoint")
+    if not folder then return nil end
+    local waypoint = folder:FindFirstChild("Waypoint")
+    local label = waypoint and getPath(waypoint, "BillboardGui", "TextLabel")
+    if not label then
+        -- Fallback: use the first child that carries a BillboardGui label.
+        for _, child in ipairs(folder:GetChildren()) do
+            local bb = child:FindFirstChild("BillboardGui")
+            local textLabel = bb and bb:FindFirstChild("TextLabel")
+            if textLabel then
+                waypoint, label = child, textLabel
+                break
+            end
+        end
+    end
+    if not waypoint or not label then return nil end
+
+    local pos
+    if waypoint:IsA("BasePart") then
+        pos = waypoint.Position
+    elseif waypoint:IsA("Model") then
+        local ok, pivot = pcall(function() return waypoint:GetPivot().Position end)
+        pos = ok and pivot or nil
+    end
+    return {
+        instance = waypoint,
+        text = label.Text,
+        -- CDID waypoint parts sit 20 studs above the real ground point.
+        groundPos = pos and (pos - Vector3.new(0, 20, 0)) or nil,
+    }
+end
+
 local function readWaypoint()
-    local label = getPath(workspace, "Etc", "Waypoint", "Waypoint", "BillboardGui", "TextLabel")
-    return label and label.Text or "Unknown"
+    local wp = readLiveWaypoint()
+    if wp and wp.text and wp.text ~= "" then return wp.text end
+    return "Unknown"
 end
 
 local function getVehicle()
@@ -463,74 +501,6 @@ local function spawnTruck(region)
     return vehicle
 end
 
-local function moveCharacterToDestination(destination)
-    local character, root, humanoid = getCharacterParts()
-    local vehicle = getVehicleByPlayer()
-    if not character or not root or not humanoid or not vehicle then return false end
-
-    if not vehicle.PrimaryPart then
-        vehicle.PrimaryPart = vehicle:FindFirstChild("DriveSeat") or vehicle:FindFirstChildWhichIsA("BasePart", true)
-    end
-    if not vehicle.PrimaryPart then return false end
-
-    local originalPlatformStand = humanoid.PlatformStand
-    local originalAnchored = root.Anchored
-    local originalCollision = {}
-    local follow = true
-    local followTask
-
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then
-            originalCollision[part] = part.CanCollide
-        end
-    end
-
-    local function cleanup()
-        follow = false
-        if root and root.Parent then root.Anchored = originalAnchored end
-        if humanoid and humanoid.Parent then humanoid.PlatformStand = originalPlatformStand end
-        for part, canCollide in pairs(originalCollision) do
-            if part and part.Parent then part.CanCollide = canCollide end
-        end
-    end
-
-    local ok, result = xpcall(function()
-        for part in pairs(originalCollision) do
-            if part.Parent then part.CanCollide = false end
-        end
-        humanoid.PlatformStand = true
-
-        followTask = task.spawn(function()
-            while follow and isRunning() and vehicle.Parent and root.Parent do
-                if vehicle.PrimaryPart then
-                    vehicle:PivotTo(root.CFrame + Vector3.new(5, 0, 0))
-                end
-                task.wait(0.1)
-            end
-        end)
-
-        local goal = destination.Position + Vector3.new(0, -10, 0)
-        local start = root.Position
-        local steps = 16
-        for i = 1, steps do
-            if not isRunning() or not root.Parent or not vehicle.Parent then
-                return false
-            end
-            root.CFrame = CFrame.new(start:Lerp(goal, i / steps))
-            task.wait(0.1)
-        end
-        return isRunning()
-    end, debug.traceback)
-
-    cleanup()
-    if not ok then
-        lastError = tostring(result)
-        warn("[Avera movement] " .. tostring(result))
-        return false
-    end
-    return result == true
-end
-
 local function countdownTeleport(seconds)
     -- Cooldown is spent seated; do not reposition the truck at the start.
     local vehicle = getVehicleByPlayer()
@@ -539,12 +509,14 @@ local function countdownTeleport(seconds)
     if not vehicle or not character or not root or not humanoid or not seat then return false end
     if humanoid.SeatPart ~= seat and seat.Occupant ~= humanoid then
         statusText = "Cooldown dibatalkan: player belum duduk"
+        if cooldownFrame then cooldownFrame.Visible = false end
         return false
     end
     for i = math.max(1, math.floor(seconds)), 1, -1 do
         if not isRunning() then return false end
         if humanoid.SeatPart ~= seat and seat.Occupant ~= humanoid then
             statusText = "Cooldown dibatalkan: player keluar dari kursi"
+            if cooldownFrame then cooldownFrame.Visible = false end
             return false
         end
         statusText = "Cooldown: " .. i
@@ -584,6 +556,10 @@ local function sitInVehicle()
         statusText = "DriveSeat tidak ditemukan"
         return false
     end
+    if humanoid.SeatPart == seat or seat.Occupant == humanoid then
+        statusText = "Driver seat terkonfirmasi"
+        return true
+    end
 
     -- Move close enough for the seat interaction, then require server-visible
     -- occupant state instead of assuming :Sit() succeeded.
@@ -609,50 +585,141 @@ local function sitInVehicle()
     return false
 end
 
-local function tweenTruck(destination)
+local function flyVehicleToTarget(truck, targetPos)
     local character, root, humanoid = getCharacterParts()
-    local vehicle = getVehicleByPlayer()
-    if not character or not root or not humanoid or not vehicle then return false end
-    if not vehicle.PrimaryPart then
-        vehicle.PrimaryPart = vehicle:FindFirstChild("DriveSeat") or vehicle:FindFirstChildWhichIsA("BasePart", true)
+    if not character or not root or not humanoid or not truck or not truck.Parent then return false end
+    if not targetPos then return false end
+
+    local seat = truck:FindFirstChildWhichIsA("VehicleSeat", true)
+    local main = truck.PrimaryPart or truck:FindFirstChild("MainPart", true)
+        or truck:FindFirstChildWhichIsA("BasePart", true)
+    if not seat or not main then
+        lastError = "Truck tidak memiliki DriveSeat atau part utama"
+        statusText = "Truck tidak lengkap - delivery dibatalkan"
+        return false
     end
-    if not vehicle.PrimaryPart then return false end
-
-    local start = vehicle:GetPivot()
-    local startPos, endPos = start.Position, destination.Position
-    local startRot = start - start.Position
-    local endRot = destination - destination.Position
-    local seatedAtMidpoint = humanoid.SeatPart ~= nil
-
-    -- Move the truck through the first half, then seat the player before continuing.
-    for i = 1, 4 do
-        if not isRunning() then return false end
-        local alpha = i / 4
-        local target = CFrame.new(startPos:Lerp(endPos, alpha)) * startRot:Lerp(endRot, alpha)
-        vehicle:PivotTo(target)
-
-        if i == 2 and not seatedAtMidpoint then
-            task.wait(0.15)
-            if not sitInVehicle() then
-                statusText = "Gagal masuk DriverSeat di tengah perjalanan"
-                return false
-            end
-            seatedAtMidpoint = true
-            -- Refresh references in case the character or vehicle changed during seating.
-            character, root, humanoid = getCharacterParts()
-            vehicle = getVehicleByPlayer()
-            if not character or not root or not humanoid or not vehicle then return false end
-        end
-        task.wait(0.12)
-    end
-
-    if not (humanoid.SeatPart and humanoid.SeatPart.Name == "DriveSeat") then
-        statusText = "Player tidak terkonfirmasi di DriverSeat saat tiba"
+    if humanoid.SeatPart ~= seat and seat.Occupant ~= humanoid then
+        statusText = "Player belum duduk - delivery dibatalkan"
         return false
     end
 
+    -- Save truck state so a stopped or failed flight restores everything.
+    local savedAnchored, savedCollision, savedThrust, savedGyro = {}, {}, {}, {}
+    for _, d in ipairs(truck:GetDescendants()) do
+        if d:IsA("BasePart") then
+            savedAnchored[d] = d.Anchored
+            savedCollision[d] = d.CanCollide
+        elseif d:IsA("BodyThrust") then
+            savedThrust[d] = d.Force
+        elseif d:IsA("BodyGyro") then
+            savedGyro[d] = d.MaxTorque
+        end
+    end
+
+    local function inSeat()
+        return humanoid.SeatPart == seat or seat.Occupant == humanoid
+    end
+
+    local function restoreState()
+        for part, value in pairs(savedAnchored) do
+            if part.Parent then part.Anchored = value end
+        end
+        for part, value in pairs(savedCollision) do
+            if part.Parent then part.CanCollide = value end
+        end
+        for obj, value in pairs(savedThrust) do
+            if obj.Parent then obj.Force = value end
+        end
+        for obj, value in pairs(savedGyro) do
+            if obj.Parent then obj.MaxTorque = value end
+        end
+    end
+
+    local function abort(reason)
+        lastError = reason
+        statusText = reason
+        restoreState()
+        return false
+    end
+
+    -- Neutralize A-Chassis forces, then anchor the main part.
+    for obj in pairs(savedThrust) do obj.Force = Vector3.zero end
+    for obj in pairs(savedGyro) do obj.MaxTorque = Vector3.zero end
+    main.Anchored = true
+
+    local startCF = truck:GetPivot()
+    local curPos = startCF.Position
+    local look = startCF.LookVector
+    local currentYaw = math.atan2(-look.X, -look.Z)
+
+    local cruiseY = math.max(curPos.Y, targetPos.Y) + FLIGHT_ALTITUDE
+    local targetGroundPos = Vector3.new(targetPos.X, targetPos.Y + 2.5, targetPos.Z)
+
+    -- Phase 1: vertical takeoff.
+    statusText = "Terbang naik..."
+    while isRunning() do
+        if not truck.Parent or not main.Parent then return abort("Truck hilang saat terbang naik") end
+        if not inSeat() then return abort("Player keluar dari DriveSeat") end
+        if curPos.Y >= cruiseY then break end
+        curPos = Vector3.new(curPos.X, math.min(cruiseY, curPos.Y + 10), curPos.Z)
+        truck:PivotTo(CFrame.new(curPos) * CFrame.Angles(0, currentYaw, 0))
+        task.wait(0.03)
+    end
+    if not isRunning() then return abort("Autofarm dihentikan") end
+
+    -- Phase 2: horizontal cruise at cruiseY.
+    statusText = "Terbang ke tujuan..."
+    while isRunning() do
+        if not truck.Parent or not main.Parent then return abort("Truck hilang saat terbang") end
+        if not inSeat() then return abort("Player keluar dari DriveSeat") end
+        local curHoriz = Vector3.new(curPos.X, 0, curPos.Z)
+        local targetHoriz = Vector3.new(targetGroundPos.X, 0, targetGroundPos.Z)
+        local horizDist = (targetHoriz - curHoriz).Magnitude
+        if horizDist < FLIGHT_CRUISE_RADIUS then break end
+        local horizDir = (targetHoriz - curHoriz).Unit
+        local step = math.min(FLIGHT_SPEED * 0.033, horizDist)
+        curPos = Vector3.new(curPos.X + horizDir.X * step, cruiseY, curPos.Z + horizDir.Z * step)
+        local targetYaw = math.atan2(-horizDir.X, -horizDir.Z)
+        local yawDiff = math.atan2(math.sin(targetYaw - currentYaw), math.cos(targetYaw - currentYaw))
+        currentYaw = currentYaw + math.clamp(yawDiff, -0.08, 0.08)
+        truck:PivotTo(CFrame.new(curPos) * CFrame.Angles(0, currentYaw, 0))
+        task.wait(0.03)
+    end
+    if not isRunning() then return abort("Autofarm dihentikan") end
+
+    -- Phase 3: descent. Parts are non-collidable only during the descent.
+    statusText = "Menurun ke tujuan..."
+    for part in pairs(savedCollision) do
+        if part.Parent then part.CanCollide = false end
+    end
+    while isRunning() do
+        if not truck.Parent or not main.Parent then return abort("Truck hilang saat mendarat") end
+        if not inSeat() then return abort("Player keluar dari DriveSeat") end
+        local diff = targetGroundPos - curPos
+        local dist = diff.Magnitude
+        if dist < 6 then break end
+        local step = math.min(75 * 0.033, dist)
+        curPos = curPos + diff.Unit * step
+        truck:PivotTo(CFrame.new(curPos) * CFrame.Angles(0, currentYaw, 0))
+        task.wait(0.03)
+    end
+    if not isRunning() then return abort("Autofarm dihentikan") end
+    if not truck.Parent or not main.Parent then return abort("Truck hilang saat mendarat") end
+    if not inSeat() then return abort("Player keluar dari DriveSeat") end
+
+    curPos = targetGroundPos
+    truck:PivotTo(CFrame.new(curPos) * CFrame.Angles(0, currentYaw, 0))
+    task.wait(0.2)
+
+    -- Restore collision BEFORE releasing the anchor so the truck cannot sink.
+    for part, value in pairs(savedCollision) do
+        if part.Parent then part.CanCollide = value end
+    end
+    main.Anchored = false
     local remote = getPath(ReplicatedStorage, "NetworkContainer", "RemoteEvents", "Job")
     if remote then remote:FireServer("Truck") end
+    if not waitCancelable(2.5) then return abort("Autofarm dihentikan setelah mendarat") end
+    restoreState()
     return isRunning()
 end
 
@@ -729,9 +796,6 @@ FarmTab:CreateButton({
         if cooldownGui then cooldownGui:Destroy() end
         local platforms = workspace:FindFirstChild("AveraRebornPlatforms")
         if platforms then platforms:Destroy() end
-        if cooldownGui then cooldownGui:Destroy() end
-        local platforms = workspace:FindFirstChild("AveraRebornPlatforms")
-        if platforms then platforms:Destroy() end
         Window:Unload()
     end,
 })
@@ -780,12 +844,19 @@ FarmTab:CreateToggle({
                         local vehicle = spawnTruck(region)
                         if not vehicle or not isRunning() then return end
 
-                        if not moveCharacterToDestination(region.destination) then return end
                         if not sitInVehicle() then return end
                         if not countdownTeleport(cooldownDuration) then return end
+
+                        -- Use the live waypoint for both regions; fall back to the
+                        -- region's fixed destination when no waypoint is readable.
+                        local liveWaypoint = readLiveWaypoint()
+                        local targetPos = (liveWaypoint and liveWaypoint.groundPos) or region.truckDestination.Position
+                        local targetName = (liveWaypoint and liveWaypoint.text) or region.waypoint
                         local waypointBefore = readWaypoint()
                         local earningsBefore = readTotalEarnings()
-                        if not tweenTruck(region.truckDestination) then return end
+
+                        statusText = "Terbang ke " .. tostring(targetName) .. "..."
+                        if not flyVehicleToTarget(vehicle, targetPos) then return end
 
                         statusText = "Verifying delivery..."
                         local waypointChanged = false
