@@ -8,13 +8,13 @@ AZHUBDEBUG = true
 local Session = { Active = true, JobId = game.JobId, Threads = {}, Connections = {}, Cleanups = {}, FarmThreads = {}, FarmGeneration = 0, FarmAnchors = {} }
 do
     local env = getgenv()
-    local previous = env.ZentaraCDIDSession
+    local previous = env.AveraCDIDSession
     if previous and previous.Active and previous.JobId == game.JobId then
-        warn("[ZentaraHub] CDID is already active. Use ZentaraCDIDSession:Destroy() before reloading.")
+        warn("[AveraHub] CDID is already active. Use AveraCDIDSession:Destroy() before reloading.")
         return
     end
     if previous and type(previous.Destroy) == "function" then previous:Destroy() end
-    env.ZentaraCDIDSession = Session
+    env.AveraCDIDSession = Session
     env.AZ_LOADED = true
 end
 
@@ -26,7 +26,7 @@ function Session:Connect(signal, callback)
         self.Threads[thread] = true
         local result = table.pack(pcall(callback, ...))
         self.Threads[thread] = nil
-        if not result[1] then warn("[Zentara CDID] Event error: " .. tostring(result[2])) end
+        if not result[1] then warn("[Avera CDID] Event error: " .. tostring(result[2])) end
     end)
     self.ConnectionSweep = (self.ConnectionSweep or 0) + 1
     if self.ConnectionSweep >= 64 then
@@ -44,7 +44,7 @@ function Session:Schedule(kind, delaySeconds, callback, ...)
     local co = coroutine.create(function()
         if self.Active then
             local ok, err = pcall(callback, table.unpack(args, 1, args.n))
-            if not ok then warn("[Zentara CDID] Task error: " .. tostring(err)) end
+            if not ok then warn("[Avera CDID] Task error: " .. tostring(err)) end
         end
         self.Threads[coroutine.running()] = nil
         self.FarmThreads[coroutine.running()] = nil
@@ -121,7 +121,7 @@ function Session:Destroy()
     end
     table.clear(self.Threads)
     table.clear(self.Connections)
-    if getgenv().ZentaraCDIDSession == self then getgenv().AZ_LOADED = false end
+    if getgenv().AveraCDIDSession == self then getgenv().AZ_LOADED = false end
 end
 
 Session.Task = setmetatable({
@@ -235,7 +235,7 @@ function Session:WaitFarmDeadline(farmId, deadline, onSecond)
 end
 
 Session.Performance = { Completed = 0, Failed = 0, TotalSeconds = 0, Payout = 0 }
-getgenv().ZentaraCDIDPerformance = Session.Performance
+getgenv().AveraCDIDPerformance = Session.Performance
 function Session:BeginCycle()
     local now = os.clock()
     self.CycleTiming = { Started = now, Marked = now, Stages = {} }
@@ -331,7 +331,7 @@ end
 function Session:ResetPerformance()
     self.Performance = { Completed = 0, Failed = 0, TotalSeconds = 0, Payout = 0 }
     self.CycleTiming = nil
-    getgenv().ZentaraCDIDPerformance = self.Performance
+    getgenv().AveraCDIDPerformance = self.Performance
 end
 
 function Session.IsTruckPayoutDelta(gain, minimum)
@@ -478,14 +478,14 @@ function Session:TruckArrowStatus()
 end
 
 local function main()
-    getgenv().ZentaraExecutionCount = (tonumber(getgenv().ZentaraExecutionCount) or 0) + 1
-    local _executionId = getgenv().ZentaraExecutionCount
+    getgenv().AveraExecutionCount = (tonumber(getgenv().AveraExecutionCount) or 0) + 1
+    local _executionId = getgenv().AveraExecutionCount
     warn(string.format(
-        "[Zentara Diagnostic] Script execution #%s started | place=%s | autoPrivate=%s | preVerified=%s",
+        "[Avera Diagnostic] Script execution #%s started | place=%s | autoPrivate=%s | preVerified=%s",
         tostring(_executionId),
         tostring(game.PlaceId),
         tostring(getgenv().AutoPrivateServerEnabled == true),
-        tostring(type(getgenv().ZentaraPreVerified) == "table")
+        tostring(type(getgenv().AveraPreVerified) == "table")
     ))
 
     task.spawn(function()
@@ -493,14 +493,14 @@ local function main()
             local reqFunc = Session.GetRequest()
             if reqFunc and not _debugActive then
                 reqFunc({
-                    Url = "https://www.zentara.web.id/api/logs",
+                    Url = "https://www.avera.web.id/api/logs",
                     Method = "POST",
                     Headers = {
                         ["Content-Type"] = "application/json",
-                        ["User-Agent"] = "Zentara-Client/1.0"
+                        ["User-Agent"] = "Avera-Client/1.0"
                     },
                     Body = game:GetService("HttpService"):JSONEncode({
-                        key = getgenv().ZentaraKey or "KEYLESS",
+                        key = getgenv().AveraKey or "KEYLESS",
                         hwid = (function()
                             local ok, h = pcall(function() return game:GetService("RbxAnalyticsService")
                                 :GetClientId() end)
@@ -520,7 +520,7 @@ local function main()
     local tweenService = game:GetService("TweenService")
     local notificationGui = Instance.new("ScreenGui")
     table.insert(Session.Cleanups, function() notificationGui:Destroy() end)
-    notificationGui.Name = "ZentaraNotifications"
+    notificationGui.Name = "AveraNotifications"
     notificationGui.ResetOnSpawn = false
     pcall(function() notificationGui.Parent = coreGui end)
     if notificationGui.Parent == nil then
@@ -540,7 +540,7 @@ local function main()
     listLayout.SortOrder = Enum.SortOrder.LayoutOrder
     listLayout.Parent = notifyContainer
 
-    local function ZentaraNotify(options)
+    local function AveraNotify(options)
         local title = options.Title or "Notification"
         local text = options.Content or options.Text or options.Desc or ""
         local duration = options.Duration or 5
@@ -606,12 +606,12 @@ local function main()
             card:Destroy()
         end)
     end
-    getgenv().ZentaraNotify = ZentaraNotify
+    getgenv().AveraNotify = AveraNotify
 
     local function showDiagnosticNotification(title, message, duration)
         pcall(function()
-            if getgenv().ZentaraNotify then
-                getgenv().ZentaraNotify({
+            if getgenv().AveraNotify then
+                getgenv().AveraNotify({
                     Title = title,
                     Content = message,
                     Duration = duration or 8,
@@ -628,7 +628,7 @@ local function main()
                 tostring(_executionId),
                 tostring(game.PlaceId),
                 tostring(getgenv().AutoPrivateServerEnabled == true),
-                tostring(type(getgenv().ZentaraPreVerified) == "table")
+                tostring(type(getgenv().AveraPreVerified) == "table")
             ),
             8
         )
@@ -656,8 +656,8 @@ local function main()
                 category = "Script Error"
 
                 pcall(function()
-                    ZentaraNotify({
-                        Title = "Zentara Error Guard",
+                    AveraNotify({
+                        Title = "Avera Error Guard",
                         Text = "Script encountered an error:\n" .. tostring(message),
                         Duration = 8,
                     })
@@ -666,8 +666,8 @@ local function main()
 
             errorSentCount = errorSentCount + 1
             local payload = HttpService:JSONEncode({
-                key = getgenv().ZentaraKey or "UNKNOWN",
-                scriptName = getgenv().ZENTARA_SCRIPT_ID or "cdid web",
+                key = getgenv().AveraKey or "UNKNOWN",
+                scriptName = getgenv().AVERA_SCRIPT_ID or "cdid web",
                 robloxUser = game.Players.LocalPlayer and game.Players.LocalPlayer.Name or "Unknown",
                 executor = (identifyexecutor and identifyexecutor()) or "Unknown",
                 mapName = mapName,
@@ -678,7 +678,7 @@ local function main()
             pcall(function()
                 if not _debugActive then
                     req({
-                        Url = "https://zentara.web.id/api/telemetry",
+                        Url = "https://avera.web.id/api/telemetry",
                         Method = "POST",
                         Headers = { ["Content-Type"] = "application/json" },
                         Body = payload
@@ -697,10 +697,10 @@ local function main()
         end
     end
 
-    scriptName    = "Zentara Hub CDID"
-    key           = getgenv().ZentaraKey
+    scriptName    = "Avera Hub CDID"
+    key           = getgenv().AveraKey
 
-    API_URL       = "https://www.zentara.web.id"
+    API_URL       = "https://www.avera.web.id"
     requestFunc   = Session.GetRequest()
     bypassHeaders = {
         ["Content-Type"] = "application/json"
@@ -936,7 +936,7 @@ local function main()
                     Method = "POST",
                     Headers = bypassHeaders,
                     Body = game:GetService("HttpService"):JSONEncode({
-                        key = getgenv().ZentaraKey,
+                        key = getgenv().AveraKey,
                         cars = allCars,
                         colors = palette
                     })
@@ -996,13 +996,13 @@ local function main()
         end)
     end
 
-    local function GetZentaraLogo()
+    local function GetAveraLogo()
         local asset
         pcall(function()
-            if getcustomasset and isfile and isfile("zentara_logo.png") then
-                asset = getcustomasset("zentara_logo.png")
-            elseif getsynasset and isfile and isfile("zentara_logo.png") then
-                asset = getsynasset("zentara_logo.png")
+            if getcustomasset and isfile and isfile("avera_logo.png") then
+                asset = getcustomasset("avera_logo.png")
+            elseif getsynasset and isfile and isfile("avera_logo.png") then
+                asset = getsynasset("avera_logo.png")
             end
         end)
         return asset or "rbxthumb://type=Asset&id=83213486494635&w=150&h=150"
@@ -1035,7 +1035,7 @@ local function main()
         })
     end
 
-    local function ZentaraNotify(options)
+    local function AveraNotify(options)
         local title = type(options) == "table" and
         (options.Title or options.Name or "Notification") or
         tostring(options or "Notification")
@@ -1088,14 +1088,14 @@ local function main()
         if not container then return end
 
         local targetHeight = desc == "" and 65 or 85
-        _G.Zentara_ToastOrder = (_G.Zentara_ToastOrder or 0) + 1
+        _G.Avera_ToastOrder = (_G.Avera_ToastOrder or 0) + 1
 
         local wrapper = Create("Frame", {
             Parent = container,
             BackgroundTransparency = 1,
             Size = UDim2.new(1, 0, 0, 0),
             ClipsDescendants = false,
-            LayoutOrder = _G.Zentara_ToastOrder
+            LayoutOrder = _G.Avera_ToastOrder
         })
 
 
@@ -1118,7 +1118,7 @@ local function main()
             BackgroundTransparency = 1,
             Position = UDim2.new(0, 16, 0, 14),
             Size = UDim2.new(0, 18, 0, 18),
-            Image = GetZentaraLogo(),
+            Image = GetAveraLogo(),
             ImageColor3 = Color3.fromRGB(255, 255, 255)
         })
         Create("UICorner", { Parent = appIcon, CornerRadius = UDim.new(0, 4) })
@@ -1129,7 +1129,7 @@ local function main()
             Position = UDim2.new(0, 42, 0, 15),
             Size = UDim2.new(1, -120, 0, 16),
             Font = Enum.Font.GothamMedium,
-            Text = "Zentara Hub",
+            Text = "Avera Hub",
             TextColor3 = Color3.fromRGB(180, 180, 180),
             TextSize = 11,
             TextXAlignment = Enum.TextXAlignment.Left
@@ -1251,7 +1251,7 @@ local function main()
         end)
     end
 
-    getgenv().ZentaraNotify = ZentaraNotify
+    getgenv().AveraNotify = AveraNotify
 
     task.spawn(function()
         pcall(function()
@@ -1274,12 +1274,12 @@ local function main()
             local CoreGui = game:GetService("CoreGui")
             Session:Connect(CoreGui.DescendantAdded, function(desc)
                 if isBad(desc.Name) then
-                    game.Players.LocalPlayer:Kick("[Zentara Hub] BANNED: API Tampering / Dumping tool detected.")
+                    game.Players.LocalPlayer:Kick("[Avera Hub] BANNED: API Tampering / Dumping tool detected.")
                 end
             end)
             for _, desc in pairs(CoreGui:GetDescendants()) do
                 if isBad(desc.Name) then
-                    game.Players.LocalPlayer:Kick("[Zentara Hub] BANNED: API Tampering / Dumping tool detected.")
+                    game.Players.LocalPlayer:Kick("[Avera Hub] BANNED: API Tampering / Dumping tool detected.")
                 end
             end
         end)
@@ -1343,7 +1343,7 @@ local function main()
                     Method = "POST",
                     Headers = bypassHeaders,
                     Body = game:GetService("HttpService"):JSONEncode({
-                        key = key or getgenv().ZentaraKey,
+                        key = key or getgenv().AveraKey,
                         scriptName = scriptName,
                         robloxUser = game.Players.LocalPlayer.Name,
                         reason = reason,
@@ -1358,24 +1358,24 @@ local function main()
         end)
     end
 
-    local function ZentaraKick(reason)
+    local function AveraKick(reason)
         Session:StopFarm()
         local diagnostic = {
             reason = tostring(reason),
             executionId = _executionId,
             scriptAge = os.time() - (Session.StartedAt or os.time()),
-            plan = tostring(getgenv().ZentaraPlan or "UNKNOWN"),
+            plan = tostring(getgenv().AveraPlan or "UNKNOWN"),
             placeId = game.PlaceId,
             jobId = game.JobId,
             playerCount = #game:GetService("Players"):GetPlayers(),
             autoPrivateServer = getgenv().AutoPrivateServerEnabled == true,
-            autoRejoin = getgenv().ZentaraAutoRejoin == true,
+            autoRejoin = getgenv().AveraAutoRejoin == true,
             autofarmEnabled = AutofarmEnabled == true,
-            loadedCount = tonumber(getgenv().ZentaraExecutionCount) or 0,
+            loadedCount = tonumber(getgenv().AveraExecutionCount) or 0,
         }
-        getgenv().ZentaraLastKickDiagnostic = diagnostic
+        getgenv().AveraLastKickDiagnostic = diagnostic
         warn(string.format(
-            "[Zentara Diagnostic] Kick reason=%s | execution=%s | age=%ss | plan=%s | place=%s | players=%s | autoPrivate=%s | autoRejoin=%s | autofarm=%s | loadedCount=%s",
+            "[Avera Diagnostic] Kick reason=%s | execution=%s | age=%ss | plan=%s | place=%s | players=%s | autoPrivate=%s | autoRejoin=%s | autofarm=%s | loadedCount=%s",
             diagnostic.reason,
             tostring(diagnostic.executionId),
             tostring(diagnostic.scriptAge),
@@ -1404,25 +1404,25 @@ local function main()
         game.Players.LocalPlayer:Kick(reason)
     end
 
-    getgenv().ZentaraPlan = _debugPlan or "PRIME"
-    getgenv().ZentaraAutoRejoin = false
+    getgenv().AveraPlan = _debugPlan or "PRIME"
+    getgenv().AveraAutoRejoin = false
 
     if not game:IsLoaded() then game.Loaded:Wait() end
     task.wait(2)
 
-    if getgenv().Zentara_ResourceLimiter then
+    if getgenv().Avera_ResourceLimiter then
         pcall(function() setfpscap(10) end)
         pcall(function() settings().Rendering.QualityLevel = 1 end)
         pcall(function() game:GetService("RunService"):Set3dRenderingEnabled(false) end)
     end
 
-    if getgenv().Zentara_StaffDetector then
+    if getgenv().Avera_StaffDetector then
         task.spawn(function()
             local function checkPlayer(player)
                 pcall(function()
                     if game.CreatorType == Enum.CreatorType.Group then
                         if player:GetRankInGroup(game.CreatorId) >= 200 then
-                            ZentaraKick("Zentara Hub: Staff/Mod detected in server! Auto-Evade triggered.")
+                            AveraKick("Avera Hub: Staff/Mod detected in server! Auto-Evade triggered.")
                         end
                     end
                 end)
@@ -1439,7 +1439,7 @@ local function main()
         local startMoney = -1
 
         while task.wait(10) do
-            local dashboardEnabled = getgenv().ZentaraDashboardEnabled
+            local dashboardEnabled = getgenv().AveraDashboardEnabled
             if dashboardEnabled == nil then dashboardEnabled = not _debugActive end
             if not dashboardEnabled then continue end
             pcall(function()
@@ -1509,7 +1509,7 @@ local function main()
                         Method = "POST",
                         Headers = bypassHeaders,
                         Body = game:GetService("HttpService"):JSONEncode({
-                            key = key or getgenv().ZentaraKey,
+                            key = key or getgenv().AveraKey,
                             game = scriptName,
                             currentMoney = tostring(currentMoneyValue),
                             elapsedTime = timeStr,
@@ -1538,7 +1538,7 @@ local function main()
                     if decodeOk and type(data) == "table" then
                         if not data.remoteCommand then Session.LastLegacyCommand = nil end
                         if data.success and data.stopCommand then
-                            ZentaraKick("[Zentara Hub] Auto-farm stopped remotely from the Dashboard Website.")
+                            AveraKick("[Avera Hub] Auto-farm stopped remotely from the Dashboard Website.")
                         end
 
                         if data.success and data.remoteCommand then
@@ -1575,7 +1575,7 @@ local function main()
                                 local lpName = game.Players.LocalPlayer.Name
                                 for targetUser in string.gmatch(usersToKick, "[^,]+") do
                                     if targetUser == lpName then
-                                        ZentaraKick("[Zentara Hub] Remote fleet disconnect from Dashboard.")
+                                        AveraKick("[Avera Hub] Remote fleet disconnect from Dashboard.")
                                         return
                                     end
                                 end
@@ -1596,7 +1596,7 @@ local function main()
                                 elseif cmd == "CLEAN_MEMORY" or cmd == "CLEAR_CACHE" then
                                     pcall(function() collectgarbage("collect") end)
                                 elseif cmd == "HOP_SERVER_LOW" or cmd == "HOP_SERVER_HIGH" or cmd == "HOP_SERVER_PRIVATE" then
-                                    local plan = getgenv().ZentaraPlan or "FREE"
+                                    local plan = getgenv().AveraPlan or "FREE"
                                     if plan == "PRIME" then
                                         local TeleportService = game:GetService("TeleportService")
 
@@ -1622,8 +1622,8 @@ local function main()
                                                 local lobbyId = LOBBY_PLACE_IDS[1]
                                                 pcall(function()
                                                     if queue_on_teleport then
-                                                        local currentKey = tostring(getgenv().ZentaraKey or "")
-                                                        local autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().ZentaraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n",
+                                                        local currentKey = tostring(getgenv().AveraKey or "")
+                                                        local autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().AveraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n",
                                                             currentKey, plan)
                                                         queue_on_teleport(autoExecStub)
                                                     end
@@ -1718,11 +1718,11 @@ local function main()
                                         local s = Instance.new("Sound")
                                         s.SoundId = "rbxassetid://130983226"; s.Parent = workspace; s:Play()
                                     elseif trollCmd == "FAKE_UPDATE" then
-                                        ZentaraNotify({ Title = "Windows Update", Desc = "Your PC will restart in 1 minute.", Duration = 4, Type = "Warning" })
+                                        AveraNotify({ Title = "Windows Update", Desc = "Your PC will restart in 1 minute.", Duration = 4, Type = "Warning" })
                                     elseif trollCmd == "FAKE_BAN" then
-                                        ZentaraNotify({ Title = "Account Suspended", Desc = "Your account has been banned.", Duration = 4, Type = "Error" })
+                                        AveraNotify({ Title = "Account Suspended", Desc = "Your account has been banned.", Duration = 4, Type = "Error" })
                                     elseif trollCmd == "FAKE_REWARD" then
-                                        ZentaraNotify({ Title = "Zentara Reward", Desc = "You won 10,000,000 RP!", Duration = 4, Type = "Success" })
+                                        AveraNotify({ Title = "Avera Reward", Desc = "You won 10,000,000 RP!", Duration = 4, Type = "Success" })
                                     elseif trollCmd == "FAKE_MILLION" then
                                         local g = lp:FindFirstChild("PlayerGui")
                                         if g then
@@ -1762,7 +1762,7 @@ local function main()
                                     local colors = { white = "White", orange = "Orange", green = "Green", yellow = "Yellow", pink = "Pink", black = "Black", blue = "Blue", red = "Red" }
                                     color = colors[string.lower(color)]
                                     if not color then
-                                        ZentaraNotify({ Title = "Invalid Color", Desc = "Choose a supported vehicle color.", Duration = 4, Type = "Error" })
+                                        AveraNotify({ Title = "Invalid Color", Desc = "Choose a supported vehicle color.", Duration = 4, Type = "Error" })
                                         return
                                     end
                                     local dealerParam = parts[4]
@@ -1775,7 +1775,7 @@ local function main()
                                     remoteFuncs:FindFirstChild("Dealership")
 
                                     if not remote then
-                                        ZentaraNotify({
+                                        AveraNotify({
                                             Title = "Remote Error",
                                             Desc = "Remote Dealership tidak ditemukan!",
                                             Duration = 4,
@@ -1836,16 +1836,16 @@ local function main()
                                         if currentCard and not currentCard.Parent then currentCard = nil end
                                         local metadata = Session.CatalogCardMetadata(currentCard, Session.CatalogUIReady)
                                         if metadata.SaleStatus == "OFFSALE" then
-                                            ZentaraNotify({ Title = "Offsale", Desc = "This vehicle is hidden in the dealership and cannot be purchased.", Duration = 4, Type = "Error" })
+                                            AveraNotify({ Title = "Offsale", Desc = "This vehicle is hidden in the dealership and cannot be purchased.", Duration = 4, Type = "Error" })
                                             return
                                         end
                                         local stock = Session.CatalogStock(rs, foundFol, currentCard,
                                             Session.CatalogUIReady, Session.CatalogLimitedCars, os.time())
                                         if stock.StockStatus == "KNOWN" and stock.LimitedStock == 0 then
-                                            ZentaraNotify({ Title = "Sold Out", Desc = "This vehicle has no remaining stock.", Duration = 4, Type = "Error" })
+                                            AveraNotify({ Title = "Sold Out", Desc = "This vehicle has no remaining stock.", Duration = 4, Type = "Error" })
                                             return
                                         end
-                                        print("[Zentara] Buying car -> ID: " ..
+                                        print("[Avera] Buying car -> ID: " ..
                                         tostring(targetCarId) ..
                                         " | Color: " ..
                                         tostring(color) .. " | Dealer: " .. tostring(targetDealership))
@@ -1864,7 +1864,7 @@ local function main()
                                         end
 
                                         if callOk and callResult ~= false and not (type(callResult) == "table" and (callResult.success == false or callResult.error)) then
-                                            ZentaraNotify({
+                                            AveraNotify({
                                                 Title = "Permintaan Pembelian Dikirim",
                                                 Desc = tostring(rawCar) ..
                                                 " (ID: " ..
@@ -1875,7 +1875,7 @@ local function main()
                                                 Type = "Success"
                                             })
                                         else
-                                            ZentaraNotify({
+                                            AveraNotify({
                                                 Title = "Pembelian Gagal!",
                                                 Desc = "Gagal beli mobil: " .. tostring(callResult),
                                                 Duration = 4.5,
@@ -1884,7 +1884,7 @@ local function main()
                                         end
                                     end
                                 else
-                                    warn("[Zentara CDID] Unsupported dashboard command rejected.")
+                                    warn("[Avera CDID] Unsupported dashboard command rejected.")
                                 end
                             end)
                         end
@@ -2049,16 +2049,16 @@ local function main()
     }
 
     local function isLobbyPlace()
-        if _debugActive then print("[Zentara Debug] Checking if current place is lobby. Current PlaceId: " .. tostring(game.PlaceId)) end
+        if _debugActive then print("[Avera Debug] Checking if current place is lobby. Current PlaceId: " .. tostring(game.PlaceId)) end
 
         if game.PrivateServerId ~= "" or game.PrivateServerOwnerId ~= 0 then
-            if _debugActive then print("[Zentara Debug] Already in Private Server. Bypassing lobby logic.") end
+            if _debugActive then print("[Avera Debug] Already in Private Server. Bypassing lobby logic.") end
             return false
         end
 
         for _, id in ipairs(LOBBY_PLACE_IDS) do
             if game.PlaceId == id then
-                if _debugActive then print("[Zentara Debug] PlaceId matches known lobby ID: " .. tostring(id)) end
+                if _debugActive then print("[Avera Debug] PlaceId matches known lobby ID: " .. tostring(id)) end
                 return true
             end
         end
@@ -2067,20 +2067,20 @@ local function main()
         if rs:FindFirstChild("NetworkContainer") and rs.NetworkContainer:FindFirstChild("RemoteEvents") then
             local privateServerRemote = rs.NetworkContainer.RemoteEvents:WaitForChild("PrivateServer", 3)
             if privateServerRemote then
-                if _debugActive then print("[Zentara Debug] Found PrivateServer remote in ReplicatedStorage. This is the Lobby.") end
+                if _debugActive then print("[Avera Debug] Found PrivateServer remote in ReplicatedStorage. This is the Lobby.") end
                 return true
             end
         end
 
-        warn("[ZentaraHub] Not in Lobby (or PlaceId changed). Current PlaceId: " .. tostring(game.PlaceId))
-        if _debugActive then print("[Zentara Debug] isLobbyPlace returned false. Loading UI...") end
+        warn("[AveraHub] Not in Lobby (or PlaceId changed). Current PlaceId: " .. tostring(game.PlaceId))
+        if _debugActive then print("[Avera Debug] isLobbyPlace returned false. Loading UI...") end
         return false
     end
 
     getgenv().AutoPrivateServerEnabled = getgenv().AutoPrivateServerEnabled or false
 
     local function autoJoinPrivateServer()
-        if _debugActive then print("[Zentara Debug] Starting autoJoinPrivateServer()...") end
+        if _debugActive then print("[Avera Debug] Starting autoJoinPrivateServer()...") end
         local RS = game:GetService("ReplicatedStorage")
         local psRemote = nil
         pcall(function()
@@ -2090,7 +2090,7 @@ local function main()
         end)
 
         if not psRemote then
-            if _debugActive then print("[Zentara Debug] NetworkContainer/PrivateServer remote not found! Returning false.") end
+            if _debugActive then print("[Avera Debug] NetworkContainer/PrivateServer remote not found! Returning false.") end
             return false, "Remote pembuat Private Server tidak ditemukan di game."
         end
 
@@ -2119,12 +2119,12 @@ local function main()
 
         oldCodes = getActiveHexStrings()
 
-        if _debugActive then print("[Zentara Debug] psRemote found. Firing 'Create'...") end
+        if _debugActive then print("[Avera Debug] psRemote found. Firing 'Create'...") end
         task.wait(2)
 
         psRemote:FireServer("Create")
 
-        if _debugActive then print("[Zentara Debug] Waiting for server code to appear in GUI...") end
+        if _debugActive then print("[Avera Debug] Waiting for server code to appear in GUI...") end
         local serverCode = nil
         local attempts = 0
         while not serverCode and attempts < 60 do
@@ -2135,7 +2135,7 @@ local function main()
                 for code, _ in pairs(currentCodes) do
                     if not oldCodes[code] then
                         serverCode = code
-                        if _debugActive then print("[Zentara Debug] NEW Server code found in GUI: " .. tostring(serverCode)) end
+                        if _debugActive then print("[Avera Debug] NEW Server code found in GUI: " .. tostring(serverCode)) end
                         break
                     end
                 end
@@ -2143,25 +2143,25 @@ local function main()
         end
 
         if not serverCode and _debugActive then
-            print("[Zentara Debug] Failed to find server code in GUI after 30 seconds.")
+            print("[Avera Debug] Failed to find server code in GUI after 30 seconds.")
         end
 
         if serverCode then
             task.wait(0.3)
             pcall(function()
                 if queue_on_teleport then
-                    local currentKey = tostring(key or getgenv().ZentaraKey or "")
-                    local currentPlan = tostring(getgenv().ZentaraPlan or "FREE")
+                    local currentKey = tostring(key or getgenv().AveraKey or "")
+                    local currentPlan = tostring(getgenv().AveraPlan or "FREE")
                     local currentTs = tostring(os.time())
-                    local scriptUrl = "https://www.zentara.web.id/api/script/get?id=" ..
-                    tostring(getgenv().ZENTARA_SCRIPT_ID or "") ..
+                    local scriptUrl = "https://www.avera.web.id/api/script/get?id=" ..
+                    tostring(getgenv().AVERA_SCRIPT_ID or "") ..
                     "&key=" .. currentKey .. "&t=" .. currentTs
 
                     local autoExecStub = ""
                     if _debugActive then
-                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().ZentaraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n-- Debug mode: Script should be executed from your executor's autoexec folder\r\n", currentKey, currentPlan)
+                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().AveraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n-- Debug mode: Script should be executed from your executor's autoexec folder\r\n", currentKey, currentPlan)
                     else
-                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().ZentaraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\n-- Pre-auth token: skip /api/verify in East Java\r\ngetgenv().ZentaraPreVerified = { key = %q, plan = %q, ts = %s }\r\ntask.spawn(function()\r\n    -- Wait for game to fully load before executing (prevents crash on private server)\r\n    if not game:IsLoaded() then game.Loaded:Wait() end\r\n    task.wait(3)\r\n    -- Wait for character to spawn (game assets must be streamed in)\r\n    pcall(function()\r\n        local lp = game:GetService(\"Players\").LocalPlayer\r\n        if not lp.Character then lp.CharacterAdded:Wait() end\r\n    end)\r\n    task.wait(3)\r\n    local ok, err = pcall(function()\r\n        local reqFunc = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)\r\n        local scriptContent = nil\r\n        if reqFunc then\r\n            local ok2, resp = pcall(function()\r\n                return reqFunc({\r\n                    Url = %q,\r\n                    Method = \"GET\",\r\n                    Headers = {\r\n                        [\"User-Agent\"] = \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/120.0.0.0\"\r\n                    }\r\n                })\r\n            end)\r\n            if ok2 and resp and resp.Body and #resp.Body > 100 then\r\n                scriptContent = resp.Body\r\n            end\r\n        end\r\n        if not scriptContent then\r\n            scriptContent = game:HttpGet(%q, true)\r\n        end\r\n        if scriptContent then\r\n            loadstring(scriptContent)()\r\n        end\r\n    end)\r\n    if not ok then\r\n        warn(\"[ZentaraHub] Auto-exec error: \" .. tostring(err))\r\n    end\r\nend)\r\n", currentKey, currentKey, currentPlan,
+                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().AveraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\n-- Pre-auth token: skip /api/verify in East Java\r\ngetgenv().AveraPreVerified = { key = %q, plan = %q, ts = %s }\r\ntask.spawn(function()\r\n    -- Wait for game to fully load before executing (prevents crash on private server)\r\n    if not game:IsLoaded() then game.Loaded:Wait() end\r\n    task.wait(3)\r\n    -- Wait for character to spawn (game assets must be streamed in)\r\n    pcall(function()\r\n        local lp = game:GetService(\"Players\").LocalPlayer\r\n        if not lp.Character then lp.CharacterAdded:Wait() end\r\n    end)\r\n    task.wait(3)\r\n    local ok, err = pcall(function()\r\n        local reqFunc = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)\r\n        local scriptContent = nil\r\n        if reqFunc then\r\n            local ok2, resp = pcall(function()\r\n                return reqFunc({\r\n                    Url = %q,\r\n                    Method = \"GET\",\r\n                    Headers = {\r\n                        [\"User-Agent\"] = \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/120.0.0.0\"\r\n                    }\r\n                })\r\n            end)\r\n            if ok2 and resp and resp.Body and #resp.Body > 100 then\r\n                scriptContent = resp.Body\r\n            end\r\n        end\r\n        if not scriptContent then\r\n            scriptContent = game:HttpGet(%q, true)\r\n        end\r\n        if scriptContent then\r\n            loadstring(scriptContent)()\r\n        end\r\n    end)\r\n    if not ok then\r\n        warn(\"[AveraHub] Auto-exec error: \" .. tostring(err))\r\n    end\r\nend)\r\n", currentKey, currentKey, currentPlan,
                             currentTs, scriptUrl, scriptUrl)
                     end
 
@@ -2169,9 +2169,9 @@ local function main()
                 end
             end)
 
-            if _debugActive then print("[Zentara Debug] Waiting 2.5s before joining to simulate human delay...") end
+            if _debugActive then print("[Avera Debug] Waiting 2.5s before joining to simulate human delay...") end
             task.wait(2.5)
-            if _debugActive then print("[Zentara Debug] Firing 'Join' with serverCode: " .. tostring(serverCode)) end
+            if _debugActive then print("[Avera Debug] Firing 'Join' with serverCode: " .. tostring(serverCode)) end
             psRemote:FireServer("Join", serverCode, "JawaTimur")
             return true
         end
@@ -2181,11 +2181,11 @@ local function main()
     if isLobbyPlace() then
         local success, reason = autoJoinPrivateServer()
         if success then
-            warn("[ZentaraHub] Sedang teleport ke Private Server... UI tidak diload di lobby.")
+            warn("[AveraHub] Sedang teleport ke Private Server... UI tidak diload di lobby.")
             return
         else
             reason = reason or "Alasan tidak diketahui."
-            warn("[ZentaraHub] Auto Private Server Batal: " .. reason .. " Memuat UI...")
+            warn("[AveraHub] Auto Private Server Batal: " .. reason .. " Memuat UI...")
         end
     end
 
@@ -2194,7 +2194,7 @@ local function main()
     Session:Connect(TeleportService.TeleportInitFailed, function(player, result, message)
         if player == game.Players.LocalPlayer then
             Session.Rejoining = false
-            warn("[Zentara CDID] Teleport failed: " .. tostring(message))
+            warn("[Avera CDID] Teleport failed: " .. tostring(message))
         end
     end)
     Session:Connect(game:GetService("GuiService").ErrorMessageChanged, function()
@@ -2218,10 +2218,10 @@ local function main()
             pcall(function()
                 local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
                 if qot then
-                    local currentKey = tostring(key or getgenv().ZentaraKey or "")
-                    local currentPlan = tostring(getgenv().ZentaraPlan or "FREE")
+                    local currentKey = tostring(key or getgenv().AveraKey or "")
+                    local currentPlan = tostring(getgenv().AveraPlan or "FREE")
                     local currentTs = tostring(os.time())
-                    local scriptId = tostring(getgenv().ZENTARA_SCRIPT_ID or "")
+                    local scriptId = tostring(getgenv().AVERA_SCRIPT_ID or "")
                     local scriptUrl = API_URL ..
                     "/api/script/get?id=" ..
                     scriptId .. "&key=" ..
@@ -2229,9 +2229,9 @@ local function main()
 
                     local autoExecStub
                     if _debugActive then
-                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().ZentaraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n", currentKey, currentPlan)
+                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().AveraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n", currentKey, currentPlan)
                     else
-                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().ZentaraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().ZentaraPreVerified = { key = %q, plan = %q, ts = %s }\r\ntask.spawn(function()\r\n    if not game:IsLoaded() then game.Loaded:Wait() end\r\n    task.wait(3)\r\n    pcall(function()\r\n        local lp = game:GetService(\"Players\").LocalPlayer\r\n        if not lp.Character then lp.CharacterAdded:Wait() end\r\n    end)\r\n    task.wait(3)\r\n    local ok, err = pcall(function()\r\n        local reqFunc = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)\r\n        local scriptContent = nil\r\n        if reqFunc then\r\n            local ok2, resp = pcall(function()\r\n                return reqFunc({\r\n                    Url = %q,\r\n                    Method = \"GET\",\r\n                    Headers = {\r\n                        [\"User-Agent\"] = \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/120.0.0.0\"\r\n                    }\r\n                })\r\n            end)\r\n            if ok2 and resp and resp.Body and #resp.Body > 100 then\r\n                scriptContent = resp.Body\r\n            end\r\n        end\r\n        if not scriptContent then\r\n            scriptContent = game:HttpGet(%q, true)\r\n        end\r\n        if scriptContent then\r\n            loadstring(scriptContent)()\r\n        end\r\n    end)\r\n    if not ok then\r\n        warn(\"[ZentaraHub] Auto-rejoin exec error: \" .. tostring(err))\r\n    end\r\nend)\r\n", currentKey, currentKey, currentPlan,
+                        autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().AveraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AveraPreVerified = { key = %q, plan = %q, ts = %s }\r\ntask.spawn(function()\r\n    if not game:IsLoaded() then game.Loaded:Wait() end\r\n    task.wait(3)\r\n    pcall(function()\r\n        local lp = game:GetService(\"Players\").LocalPlayer\r\n        if not lp.Character then lp.CharacterAdded:Wait() end\r\n    end)\r\n    task.wait(3)\r\n    local ok, err = pcall(function()\r\n        local reqFunc = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)\r\n        local scriptContent = nil\r\n        if reqFunc then\r\n            local ok2, resp = pcall(function()\r\n                return reqFunc({\r\n                    Url = %q,\r\n                    Method = \"GET\",\r\n                    Headers = {\r\n                        [\"User-Agent\"] = \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/120.0.0.0\"\r\n                    }\r\n                })\r\n            end)\r\n            if ok2 and resp and resp.Body and #resp.Body > 100 then\r\n                scriptContent = resp.Body\r\n            end\r\n        end\r\n        if not scriptContent then\r\n            scriptContent = game:HttpGet(%q, true)\r\n        end\r\n        if scriptContent then\r\n            loadstring(scriptContent)()\r\n        end\r\n    end)\r\n    if not ok then\r\n        warn(\"[AveraHub] Auto-rejoin exec error: \" .. tostring(err))\r\n    end\r\nend)\r\n", currentKey, currentKey, currentPlan,
                             currentTs, scriptUrl, scriptUrl)
                     end
 
@@ -2258,7 +2258,7 @@ local function main()
         end
     end)
 
-    currentPlan           = tostring(getgenv().ZentaraPlan or "FREE"):upper()
+    currentPlan           = tostring(getgenv().AveraPlan or "FREE"):upper()
     IsPlus                = (currentPlan ~= "FREE")
     IsPrime               = currentPlan:find("PRIME") ~= nil or
     (currentPlan:find("LIFETIME") ~= nil and not currentPlan:find("PLUS"))
@@ -2272,26 +2272,26 @@ local function main()
             while task.wait(5) do
                 if os.time() - scriptStartTime >= 3600 then
                     warn(string.format(
-                        "[Zentara Diagnostic] Free-plan expiry reached | execution=%s | age=%ss | plan=%s | autoPrivate=%s | loadedCount=%s",
+                        "[Avera Diagnostic] Free-plan expiry reached | execution=%s | age=%ss | plan=%s | autoPrivate=%s | loadedCount=%s",
                         tostring(_executionId),
                         tostring(os.time() - scriptStartTime),
-                        tostring(getgenv().ZentaraPlan or "UNKNOWN"),
+                        tostring(getgenv().AveraPlan or "UNKNOWN"),
                         tostring(getgenv().AutoPrivateServerEnabled == true),
-                        tostring(getgenv().ZentaraExecutionCount or 0)
+                        tostring(getgenv().AveraExecutionCount or 0)
                     ))
                     showDiagnosticNotification(
                         "Diagnostic: Script Expired",
                         string.format(
                             "Free-plan timer reached 3600 seconds.\nExecution: #%s | Plan: %s\nAuto-private: %s | Loaded: %s",
                             tostring(_executionId),
-                            tostring(getgenv().ZentaraPlan or "UNKNOWN"),
+                            tostring(getgenv().AveraPlan or "UNKNOWN"),
                             tostring(getgenv().AutoPrivateServerEnabled == true),
-                            tostring(getgenv().ZentaraExecutionCount or 0)
+                            tostring(getgenv().AveraExecutionCount or 0)
                         ),
                         15
                     )
                     pcall(function()
-                        plrs.LocalPlayer:Kick("[ZentaraHub] Script Expired! Please re-execute the script.")
+                        plrs.LocalPlayer:Kick("[AveraHub] Script Expired! Please re-execute the script.")
                     end)
                     break
                 end
@@ -2307,7 +2307,7 @@ local function main()
         end)
     end
 
-    currentPlan = tostring(getgenv().ZentaraPlan or (_debugActive and _debugPlan) or "FREE")
+    currentPlan = tostring(getgenv().AveraPlan or (_debugActive and _debugPlan) or "FREE")
     :upper()
     IsPlus = (currentPlan ~= "FREE")
     IsPrime = (currentPlan:find("PRIME") ~= nil or (currentPlan:find("LIFETIME") ~= nil and currentPlan:find("PLUS") == nil))
@@ -2375,7 +2375,7 @@ local function main()
     end)
     pcall(function()
         for _, effect in pairs(Lighting:GetChildren()) do
-            if effect.Name == "Zentara_BlurEffect" then effect:Destroy() end
+            if effect.Name == "Avera_BlurEffect" then effect:Destroy() end
         end
     end)
 
@@ -2424,13 +2424,13 @@ local function main()
     }
 
 
-    local function GetZentaraLogo()
+    local function GetAveraLogo()
         local asset
         pcall(function()
-            if getcustomasset and isfile and isfile("zentara_logo.png") then
-                asset = getcustomasset("zentara_logo.png")
-            elseif getsynasset and isfile and isfile("zentara_logo.png") then
-                asset = getsynasset("zentara_logo.png")
+            if getcustomasset and isfile and isfile("avera_logo.png") then
+                asset = getcustomasset("avera_logo.png")
+            elseif getsynasset and isfile and isfile("avera_logo.png") then
+                asset = getsynasset("avera_logo.png")
             end
         end)
         return asset or "rbxthumb://type=Asset&id=83213486494635&w=150&h=150"
@@ -2491,7 +2491,7 @@ local function main()
 
 
     local blurEffect = Create("BlurEffect", {
-        Name = "Zentara_BlurEffect",
+        Name = "Avera_BlurEffect",
         Parent = Lighting,
         Size = 0
     })
@@ -2707,11 +2707,11 @@ local function main()
 
 
     function OneUI:Notify(options)
-        return ZentaraNotify(options)
+        return AveraNotify(options)
     end
 
     function OneUI:CreateWindow(options)
-        local title = options.Title or "Zentara Hub"
+        local title = options.Title or "Avera Hub"
         local guiName = "OneUI_Library"
         pcall(function()
             if CoreGui:FindFirstChild(guiName) then CoreGui[guiName]:Destroy() end
@@ -2792,7 +2792,7 @@ local function main()
 
 
         local floatingBadge = Create("TextButton", {
-            Name = "Zentara_FloatingLauncher",
+            Name = "Avera_FloatingLauncher",
             Parent = screenGui,
             BackgroundColor3 = Theme.Background,
             AnchorPoint = Vector2.new(0, 0.5),
@@ -2812,7 +2812,7 @@ local function main()
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.new(0.5, 0, 0.5, 0),
             Size = UDim2.new(0, 30, 0, 30),
-            Image = GetZentaraLogo(),
+            Image = GetAveraLogo(),
             ImageColor3 = Color3.fromRGB(255, 255, 255)
         })
         Create("UICorner", { Parent = badgeLogo, CornerRadius = UDim.new(0, 8) })
@@ -2836,7 +2836,7 @@ local function main()
             AnchorPoint = Vector2.new(0, 0.5),
             Position = UDim2.new(0, 0, 0.5, 0),
             Size = UDim2.new(0, 28, 0, 28),
-            Image = GetZentaraLogo(),
+            Image = GetAveraLogo(),
             ImageColor3 = Color3.fromRGB(255, 255, 255)
         })
         Create("UICorner", { Parent = logoIcon, CornerRadius = UDim.new(0, 8) })
@@ -3203,7 +3203,7 @@ local function main()
                 TweenService:Create(mainShadow, TweenConfig.Liquid, { Size = UDim2.new(1, 14, 1, 14) }):Play()
                 TweenService:Create(mainFrame, TweenConfig.Liquid, { Size = miniSize }):Play()
 
-                OneUI:Notify({ Title = "Zentara Hub", Desc = "Minimized to Dynamic Pill bar", Duration = 2.5 })
+                OneUI:Notify({ Title = "Avera Hub", Desc = "Minimized to Dynamic Pill bar", Duration = 2.5 })
             else
                 playSound("OpenUI")
                 body.Visible = true
@@ -3363,7 +3363,7 @@ local function main()
 
         Session:Connect(closeBtn.MouseButton1Click, function()
             toggleUI(false)
-            OneUI:Notify({ Title = "Zentara Hub", Desc = "Minimized to Launcher badge / RightControl", Duration = 3 })
+            OneUI:Notify({ Title = "Avera Hub", Desc = "Minimized to Launcher badge / RightControl", Duration = 3 })
         end)
 
         Session:Connect(UserInputService.InputBegan, function(input, gpe)
@@ -4667,7 +4667,7 @@ local function main()
                 }):Play()
             end
 
-            OneUI:Notify({ Title = "Zentara Hub", Desc = "Welcome back, " ..
+            OneUI:Notify({ Title = "Avera Hub", Desc = "Welcome back, " ..
             (LocalPlayer and (LocalPlayer.DisplayName or LocalPlayer.Name) or "User") ..
             "!", Duration = 4 })
         end)
@@ -4676,7 +4676,7 @@ local function main()
     end
 
     local Window = OneUI:CreateWindow({
-        Title = "ZentaraHub",
+        Title = "AveraHub",
         SubTitle = "CDID AZ " .. PlanText .. " | NEW ERA"
     })
 
@@ -4684,8 +4684,8 @@ local function main()
     WindUI = OneUI
     local originalNotify = OneUI.Notify
     function OneUI:Notify(options)
-        if getgenv().ZentaraNotify then
-            getgenv().ZentaraNotify(options)
+        if getgenv().AveraNotify then
+            getgenv().AveraNotify(options)
         else
             originalNotify(self, options)
         end
@@ -4725,7 +4725,7 @@ local function main()
         for attempt = 1, 15 do
             task.wait(1)
             for _, gui in ipairs(coreGui:GetChildren()) do
-                if gui:IsA("ScreenGui") and (gui.Name:find("Zentara") or gui.Name:find("OneUI")) then
+                if gui:IsA("ScreenGui") and (gui.Name:find("Avera") or gui.Name:find("OneUI")) then
                     pcall(function()
                         for _, layout in ipairs(gui:GetDescendants()) do
                             if layout:IsA("UIListLayout") then
@@ -4821,7 +4821,7 @@ local function main()
             RankLabel.ZIndex = 101
             RankLabel.Parent = ProfileFrame
         else
-            warn("[ZentaraHub] Failed to find Sidebar Frame in WindUI!")
+            warn("[AveraHub] Failed to find Sidebar Frame in WindUI!")
         end
     end)
 
@@ -4946,7 +4946,7 @@ local function main()
     TrialWaypointTime = "1"
 
     executorName = (identifyexecutor and identifyexecutor()) or "Unknown"
-    OthersInfoSection:Paragraph({ Title = "Script", Desc = "ZentaraHub CDID" })
+    OthersInfoSection:Paragraph({ Title = "Script", Desc = "AveraHub CDID" })
     OthersInfoSection:Paragraph({ Title = "Plan", Desc = PlanText })
     OthersInfoSection:Paragraph({ Title = "Version", Desc = "NEW ERA" })
     OthersInfoSection:Paragraph({ Title = "Executor", Desc = executorName })
@@ -5269,7 +5269,7 @@ local function main()
     HopSection:Button({
         Title = "Rejoin Server",
         Callback = function()
-            WindUI:Notify({ Title = "ZentaraHub", Content = "Rejoining...", Duration = 3 })
+            WindUI:Notify({ Title = "AveraHub", Content = "Rejoining...", Duration = 3 })
             local Players = game:GetService("Players")
             if #Players:GetPlayers() <= 1 then
                 TeleportService:Teleport(game.PlaceId, Players.LocalPlayer)
@@ -5285,7 +5285,7 @@ local function main()
         Callback = function(value)
             AdminDetectorEnabled = value
             if value then
-                WindUI:Notify({ Title = "ZentaraHub", Content = "Admin Detector Enabled. Will hop if staff joins.", Duration = 3 })
+                WindUI:Notify({ Title = "AveraHub", Content = "Admin Detector Enabled. Will hop if staff joins.", Duration = 3 })
             end
         end,
     }, "AdminDetectorToggle")
@@ -5325,7 +5325,7 @@ local function main()
     HopSection:Button({
         Title = "Teleport to Low Server",
         Callback = function()
-            WindUI:Notify({ Title = "ZentaraHub", Content = "Finding a low server...", Duration = 3 })
+            WindUI:Notify({ Title = "AveraHub", Content = "Finding a low server...", Duration = 3 })
             local success, result = pcall(function()
                 local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
                 local req = Session.GetRequest()
@@ -5346,11 +5346,11 @@ local function main()
             end)
 
             if success and result then
-                WindUI:Notify({ Title = "ZentaraHub", Content = "Teleporting to a low server...", Duration = 3 })
+                WindUI:Notify({ Title = "AveraHub", Content = "Teleporting to a low server...", Duration = 3 })
                 TeleportService:TeleportToPlaceInstance(game.PlaceId, result,
                     game:GetService("Players").LocalPlayer)
             else
-                WindUI:Notify({ Title = "ZentaraHub", Content = "Failed to find a low server!", Duration = 3 })
+                WindUI:Notify({ Title = "AveraHub", Content = "Failed to find a low server!", Duration = 3 })
             end
         end
     })
@@ -5358,7 +5358,7 @@ local function main()
     HopSection:Button({
         Title = "Freeze Server (Locally)",
         Callback = function()
-            WindUI:Notify({ Title = "ZentaraHub", Content = "Freezing server from your perspective...", Duration = 3 })
+            WindUI:Notify({ Title = "AveraHub", Content = "Freezing server from your perspective...", Duration = 3 })
             pcall(function()
                 settings():GetService("NetworkSettings").IncomingReplicationLag = 999999
             end)
@@ -5368,7 +5368,7 @@ local function main()
     HopSection:Button({
         Title = "Unfreeze Server",
         Callback = function()
-            WindUI:Notify({ Title = "ZentaraHub", Content = "Unfreezing server...", Duration = 3 })
+            WindUI:Notify({ Title = "AveraHub", Content = "Unfreezing server...", Duration = 3 })
             pcall(function()
                 settings():GetService("NetworkSettings").IncomingReplicationLag = 0
             end)
@@ -5388,7 +5388,7 @@ local function main()
 
     MainScreenGUI = Instance.new("ScreenGui")
     table.insert(Session.Cleanups, function() MainScreenGUI:Destroy() end)
-    MainScreenGUI.Name = "ZentaraSpoofScreen"
+    MainScreenGUI.Name = "AveraSpoofScreen"
     MainScreenGUI.ResetOnSpawn = false
     MainScreenGUI.IgnoreGuiInset = true
     MainScreenGUI.DisplayOrder = 999999
@@ -5456,13 +5456,13 @@ local function main()
         TitleLabel.Position = UDim2.new(0.5, 0, 0.38, 0)
         TitleLabel.Size = UDim2.new(0, 400, 0, 36)
         TitleLabel.Font = Enum.Font.GothamBold
-        TitleLabel.Text = "Zentara Hub"
+        TitleLabel.Text = "Avera Hub"
         TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
         TitleLabel.TextSize = 28
         TitleLabel.TextTransparency = 1
         TitleLabel.ZIndex = 1000000
 
-        local activePlan = tostring(getgenv().ZentaraPlan or (_debugActive and _debugPlan) or currentPlan or
+        local activePlan = tostring(getgenv().AveraPlan or (_debugActive and _debugPlan) or currentPlan or
         "FREE"):upper()
         local displayPlan = (activePlan:find("PRIME") or activePlan:find("LIFETIME")) and
             ((activePlan:find("LIFETIME") and not activePlan:find("PLUS")) and "Lifetime Plan" or "Prime Plan")
@@ -5676,7 +5676,7 @@ local function main()
         if AZHUBDEBUG or _debugActive or getgenv().AZHUBdebug or getgenv().AZHUBDEBUG then return end
         if not NewSensorF then return end
 
-        local activePlan = tostring(getgenv().ZentaraPlan or (_debugActive and _debugPlan) or currentPlan or
+        local activePlan = tostring(getgenv().AveraPlan or (_debugActive and _debugPlan) or currentPlan or
         "FREE"):upper()
         local displayPlan = (activePlan:find("PRIME") or activePlan:find("LIFETIME")) and
             ((activePlan:find("LIFETIME") and not activePlan:find("PLUS")) and "Lifetime Plan" or "Prime Plan")
@@ -5846,17 +5846,17 @@ local function main()
             ColorSequenceKeypoint.new(0.25, Color3.new(0.667, 0, 1)),
             ColorSequenceKeypoint.new(1, Color3.new(0, 0, 1))
         })
-        Session:TrackProperty(RName, "Text", "Protected by ZentaraHub")
-        Session:TrackProperty(PName, "Text", "ZentaraHub Customer")
+        Session:TrackProperty(RName, "Text", "Protected by AveraHub")
+        Session:TrackProperty(PName, "Text", "AveraHub Customer")
         Session:TrackProperty(JName, "Text", "https://discord.gg/VY3jGvX6bc")
         RName.Visible = true
-        RName.Text = "Protected by ZentaraHub"
+        RName.Text = "Protected by AveraHub"
         RName.TextColor3 = Color3.new(255, 255, 255)
         local CopyGradient1 = GradientSample:Clone()
         CopyGradient1.Parent = RName
         CopyGradient1.Rotation = 180
         PName.Visible = true
-        PName.Text = "ZentaraHub Customer"
+        PName.Text = "AveraHub Customer"
         PName.TextColor3 = Color3.new(255, 255, 255)
         local CopyGradient2 = GradientSample:Clone()
         CopyGradient2.Parent = PName
@@ -5865,7 +5865,7 @@ local function main()
         JName.TextColor3 = Color3.new(255, 255, 255)
     end)
     if not spoofSuccess then
-        warn("[ZentaraHub] Failed to spoof username billboard: " .. tostring(spoofError))
+        warn("[AveraHub] Failed to spoof username billboard: " .. tostring(spoofError))
     end
 
     MiscTab:Section({ Title = "Box Actions" })
@@ -5897,20 +5897,20 @@ local function main()
     BoxSection:Button({ Title = "Buy Limited Box", Callback = function() buyBox("Limited Box") end })
 
     local function ChatSystem(message)
-        print("[ZentaraHub] " .. tostring(message))
+        print("[AveraHub] " .. tostring(message))
         local success = pcall(function()
             local tcs = game:GetService("TextChatService")
             local tc = tcs and tcs:FindFirstChild("TextChannels")
             local rbx = tc and tc:FindFirstChild("RBXGeneral")
             if rbx then
-                rbx:DisplaySystemMessage("[<font color='rgb(255,125,0)'><b>ZentaraHub</b></font>] " .. tostring(message))
+                rbx:DisplaySystemMessage("[<font color='rgb(255,125,0)'><b>AveraHub</b></font>] " .. tostring(message))
             else
                 error("No new chat system")
             end
         end)
         if not success then
             pcall(function()
-                WindUI:Notify({ Title = "ZentaraHub System", Content = tostring(message), Duration = 5 })
+                WindUI:Notify({ Title = "AveraHub System", Content = tostring(message), Duration = 5 })
             end)
         end
     end
@@ -5978,8 +5978,8 @@ local function main()
                 local embed = {
                     ["title"] = "Webhook Test Successful!",
                     ["color"] = 65280,
-                    ["fields"] = { { ["name"] = "Info", ["value"] = "Your webhook is properly connected to ZentaraHub.", ["inline"] = false } },
-                    ["footer"] = { ["text"] = "Powered by ZentaraHub" }
+                    ["fields"] = { { ["name"] = "Info", ["value"] = "Your webhook is properly connected to AveraHub.", ["inline"] = false } },
+                    ["footer"] = { ["text"] = "Powered by AveraHub" }
                 }
                 local WURL = validateAndReplaceWebhook(WebhookURLValue)
                 if WURL ~= "" then
@@ -6007,7 +6007,7 @@ local function main()
     payoutHistory       = {}
 
     local function debugPrint(msg)
-        if _debugActive then print("[Zentara Debug] " .. tostring(msg)) end
+        if _debugActive then print("[Avera Debug] " .. tostring(msg)) end
     end
 
 
@@ -6020,7 +6020,7 @@ local function main()
                 if char and root and hum and hum.Health > 0 then
                     local pos = root.Position
                     if pos.X ~= pos.X or pos.Y ~= pos.Y or pos.Z ~= pos.Z or pos.Y > 100000 or pos.Y < -500 then
-                        warn("[ZentaraHub Failsafe] Character glitch detected (NaN / Fling)! Force resetting...")
+                        warn("[AveraHub Failsafe] Character glitch detected (NaN / Fling)! Force resetting...")
                         pcall(function() hum.Health = 0 end)
                         task.wait(1)
                         if char and char.Parent then
@@ -6119,7 +6119,7 @@ local function main()
                 if not Session:IsFarmCurrent(farmId) then break end
                 local elapsed = os.time() - lastActivityTimestamp
                 if elapsed > WATCHDOG_TIMEOUT then
-                    warn(string.format("[ZentaraHub] WATCHDOG: No activity for %ds! Force killing character...", elapsed))
+                    warn(string.format("[AveraHub] WATCHDOG: No activity for %ds! Force killing character...", elapsed))
                     pcall(function()
                         local hum = Player.Character and Player.Character:FindFirstChild("Humanoid")
                         if hum then hum.Health = 0 end
@@ -6236,7 +6236,7 @@ local function main()
                     end
                 end
             end)
-            warn("[ZentaraHub] forceDeleteOldTruck: truck still present after " .. timeoutSec .. "s")
+            warn("[AveraHub] forceDeleteOldTruck: truck still present after " .. timeoutSec .. "s")
             return false
         end
         return true
@@ -6424,7 +6424,7 @@ local function main()
                     pcall(function() ZUI.ETALabel:SetDesc("ETA: Reached!") end)
                     if AutofarmEnabled then
                         Session:StopFarm()
-                        ZentaraKick("[ZentaraHub] Target Money has been reached!")
+                        AveraKick("[AveraHub] Target Money has been reached!")
                     end
                 elseif averageEarnings > 0 then
                     local Earningpersec = averageEarnings / 3600
@@ -6529,7 +6529,7 @@ local function main()
                     pcall(function() nextwaypoint = workspace.Etc.Waypoint.Waypoint.BillboardGui.TextLabel.Text end)
 
                     local embed = {
-                        ["title"] = "ZentaraHub Delivery Completed!",
+                        ["title"] = "AveraHub Delivery Completed!",
                         ["color"] = 65280,
                         ["fields"] = {
                             { ["name"] = "Payout", ["value"] = "+" .. formatMoney(gain),               ["inline"] = true },
@@ -6539,7 +6539,7 @@ local function main()
                             { ["name"] = "Elapsed Time", ["value"] = timeStr,                                                             ["inline"] = true },
                             { ["name"] = "Next Waypoint", ["value"] = nextwaypoint ~= "" and nextwaypoint or "N/A", ["inline"] = true },
                         },
-                        ["footer"] = { ["text"] = "Powered by ZentaraHub" }
+                        ["footer"] = { ["text"] = "Powered by AveraHub" }
                     }
                     task.spawn(SendMessageEMBED, WURL, embed)
                 end
@@ -6567,7 +6567,7 @@ local function main()
 
         local function isCycleTimedOut(stepName)
             if os.clock() - cycleStartTime > cycleTimeout then
-                warn("[ZentaraHub] CYCLE TIMEOUT at " ..
+                warn("[AveraHub] CYCLE TIMEOUT at " ..
                 (stepName or "unknown") ..
                 "! Exceeded " .. cycleTimeout .. "s. Force resetting...")
                 pcall(function()
@@ -6763,7 +6763,7 @@ local function main()
                         end
                     end
                 else
-                    warn("[ZentaraHub] Failed to sit in truck! Aborting...")
+                    warn("[AveraHub] Failed to sit in truck! Aborting...")
                     pcall(function() forceDeleteOldTruck(1) end)
                     pcall(function() Event:FireServer("Truck") end)
                     return Session:FailCycle("seat_not_ready")
@@ -6842,7 +6842,7 @@ local function main()
 
         local moneyBeforeDelivery = getCurrentMoney()
         local deliveryBalanceValid = Session.BalanceValid
-        local minimumPayout = getgenv().ZentaraCDIDMinTruckPayout or 80000000
+        local minimumPayout = getgenv().AveraCDIDMinTruckPayout or 80000000
         local observedGain = 0
         local placementAttempts = 0
         local floorHeight = finalWaypoint.Position.Y
@@ -7045,13 +7045,13 @@ local function main()
     local function checkPriv()
         if AZHUBDEBUG then return end
         if #game:GetService("Players"):GetChildren() > 1 then
-            warn("[ZentaraHub] Recommended to use Autofarm in a Private Server with only 1 person!")
+            warn("[AveraHub] Recommended to use Autofarm in a Private Server with only 1 person!")
         end
         if not MainScreenGUI:FindFirstChild("SensorAuto") then
-            ZentaraKick("[ZentaraHub] Client modification / tamper detected! ")
+            AveraKick("[AveraHub] Client modification / tamper detected! ")
         end
         if NewSensorF and NewSensorF.Visible == false then
-            ZentaraKick("[ZentaraHub] Client modification / tamper detected! ")
+            AveraKick("[AveraHub] Client modification / tamper detected! ")
         end
     end
 
@@ -7079,12 +7079,12 @@ local function main()
         AutofarmEnabled = value
         if value == true then
             if #game:GetService("Players"):GetPlayers() > 1 then
-                ZentaraKick("[ZentaraHub] Use Private Server / Max 1 Player at this Server")
+                AveraKick("[AveraHub] Use Private Server / Max 1 Player at this Server")
                 return
             end
 
             if game.PlaceId == 9508940498 then
-                ZentaraKick("[ZentaraHub] Use Autofarm in East Java / Jawa Timur ")
+                AveraKick("[AveraHub] Use Autofarm in East Java / Jawa Timur ")
             end
 
             truckLostMidCycle = false
@@ -7202,7 +7202,7 @@ local function main()
 
 
                     if os.time() - (getgenv().LastMoneyIncreaseTime or os.time()) > 240 then
-                        warn("[ZentaraHub] Anti-stuck: No money increase for 240 seconds! Resetting...")
+                        warn("[AveraHub] Anti-stuck: No money increase for 240 seconds! Resetting...")
                         getgenv().LastMoneyIncreaseTime = os.time()
                         pcall(function()
                             local char = game.Players.LocalPlayer.Character
@@ -7218,7 +7218,7 @@ local function main()
 
                     local _, r, h = getCharacterData()
                     if r and r.Position.Y < -100 then
-                        warn("[ZentaraHub] Void detected! Teleporting to safety...")
+                        warn("[AveraHub] Void detected! Teleporting to safety...")
                         if r then r.CFrame = CFrame.new(0, 50, 0) end
                     end
                     task.wait(0.5)
@@ -7303,7 +7303,7 @@ local function main()
                         end
                     end
                     if timedOut then
-                        warn("[ZentaraHub] Truck cycle timed out; cancelled before retry.")
+                        warn("[AveraHub] Truck cycle timed out; cancelled before retry.")
                         consecutiveFailures = consecutiveFailures + 1
                     elseif not ok then
                         consecutiveFailures = consecutiveFailures + 1
@@ -7313,7 +7313,7 @@ local function main()
                         pcall(function() if humanoid.Parent then humanoid.Health = 0 end end)
                     end
                     if not ok then
-                        warn("[ZentaraHub] Truck cycle error: " .. tostring(err))
+                        warn("[AveraHub] Truck cycle error: " .. tostring(err))
                         truckLostMidCycle = false
                         updateSpooferStatus("Error! Retrying...")
                         task.wait(3)
@@ -7483,9 +7483,9 @@ local function main()
                 end
                 hrp.Anchored = false
                 pcall(function() plr:RequestStreamAroundAsync(targetPos, 3) end)
-                force = Instance.new("BodyVelocity"); force.Name = "ZentaraTeleportVel"
+                force = Instance.new("BodyVelocity"); force.Name = "AveraTeleportVel"
                 force.MaxForce = Vector3.new(1e6, 9e9, 1e6); force.Parent = hrp
-                gyro = Instance.new("BodyGyro"); gyro.Name = "ZentaraTeleportGyro"
+                gyro = Instance.new("BodyGyro"); gyro.Name = "AveraTeleportGyro"
                 gyro.MaxTorque = Vector3.new(1e5, 1e5, 1e5); gyro.P = 5000; gyro.D = 300; gyro.Parent = hrp
                 local goal = targetPos + Vector3.new(0, 3, 0)
                 local deadline = os.clock() + 120
@@ -7561,7 +7561,7 @@ local function main()
                                 if prompt then
                                     pcall(function() fireproximityprompt(prompt) end)
                                 end
-                                WindUI:Notify({ Title = "ZentaraHub", Content = "Arrived at " .. locInfo.name, Duration = 3 })
+                                WindUI:Notify({ Title = "AveraHub", Content = "Arrived at " .. locInfo.name, Duration = 3 })
                             end
                         else
                             WindUI:Notify({ Title = "Teleport", Content = "Smooth teleporting to " .. tostring(selectedLocation) .. "...", Duration = 5 })
@@ -7569,7 +7569,7 @@ local function main()
                             if cityModel then
                                 local targetPos = cityModel.WorldPivot.Position
                                 smoothTeleport(targetPos, function()
-                                    WindUI:Notify({ Title = "ZentaraHub", Content = "Arrived at " .. locInfo.name, Duration = 3 })
+                                    WindUI:Notify({ Title = "AveraHub", Content = "Arrived at " .. locInfo.name, Duration = 3 })
                                 end)
                             end
                         end
@@ -8157,13 +8157,13 @@ local function main()
     if not hasPrimeAccess then
         CopyBuildTab:Paragraph({
             Title = "�� Locked",
-            Desc = "Fitur Copy & Load Buildtools khusus untuk user PRIME Plan.\nSilakan upgrade ke Prime Plan di website zentara.web.id"
+            Desc = "Fitur Copy & Load Buildtools khusus untuk user PRIME Plan.\nSilakan upgrade ke Prime Plan di website avera.web.id"
         })
         CopyBuildTab:Button({
             Title = "Upgrade to Prime Plan",
             Callback = function()
-                pcall(function() setclipboard("https://www.zentara.web.id") end)
-                WindUI:Notify({ Title = "Link Copied", Content = "Website link copied: https://www.zentara.web.id", Duration = 4 })
+                pcall(function() setclipboard("https://www.avera.web.id") end)
+                WindUI:Notify({ Title = "Link Copied", Content = "Website link copied: https://www.avera.web.id", Duration = 4 })
             end
         })
     else
@@ -8175,7 +8175,7 @@ local function main()
         local clearBeforeLoad = true
 
         local function getActiveKey()
-            return tostring(key or getgenv().ZentaraKey or _G.ZentaraKey or _G.key or "")
+            return tostring(key or getgenv().AveraKey or _G.AveraKey or _G.key or "")
         end
 
         local function normalizeHttpResponse(res)
@@ -8209,7 +8209,7 @@ local function main()
                     Url = API_URL .. endpoint,
                     Method = "POST",
                     Body = payload,
-                    Headers = { ["Content-Type"] = "application/json", ["User-Agent"] = "Zentara-Client/1.0" },
+                    Headers = { ["Content-Type"] = "application/json", ["User-Agent"] = "Avera-Client/1.0" },
                     Timeout = customTimeout or 30,
                 })
                 if ok then
@@ -8327,7 +8327,7 @@ local function main()
 
                     local activeKey = getActiveKey()
                     if activeKey == "" then
-                        WindUI:Notify({ Title = "Key Error", Content = "Zentara Key not detected! Please ensure your key is valid.", Duration = 4 })
+                        WindUI:Notify({ Title = "Key Error", Content = "Avera Key not detected! Please ensure your key is valid.", Duration = 4 })
                         pcall(function() SaveStatusLabel:SetDesc("Failed: Missing Key.") end)
                         return
                     end
@@ -8494,7 +8494,7 @@ local function main()
             end
             local existing = workspace:FindFirstChild("EditableBuilds")
             local editable = Instance.new("Folder")
-            editable.Name = "ZentaraBuildStaging"
+            editable.Name = "AveraBuildStaging"
             local stagedOk, stagedError = pcall(function()
                 local total = #partsData
                 if total == 0 then return end
@@ -8634,7 +8634,7 @@ local function main()
 
                     local activeKey = getActiveKey()
                     if activeKey == "" then
-                        WindUI:Notify({ Title = "Key Error", Content = "Zentara Key not detected! Please ensure your key is valid.", Duration = 4 })
+                        WindUI:Notify({ Title = "Key Error", Content = "Avera Key not detected! Please ensure your key is valid.", Duration = 4 })
                         pcall(function() LoadStatusLabel:SetDesc("Failed: Missing Key.") end)
                         return
                     end
@@ -8748,8 +8748,8 @@ local function main()
     end
 
     WindUI:Notify({
-        Title = "ZentaraHub",
-        Content = "CDID Zentara " .. PlanText .. " NEW ERA loaded successfully!\n\nPress RightControl (or your configured key) to hide/show the UI.",
+        Title = "AveraHub",
+        Content = "CDID Avera " .. PlanText .. " NEW ERA loaded successfully!\n\nPress RightControl (or your configured key) to hide/show the UI.",
         Duration = 8
     })
 
@@ -8763,15 +8763,15 @@ local function main()
                     Method = "POST",
                     Headers = bypassHeaders,
                     Body = game:GetService("HttpService"):JSONEncode({ key = key or getgenv()
-                    .ZentaraKey })
+                    .AveraKey })
                 })
         end
     end)
 
-    ChatSystem("ZentaraHub CDID loaded! UI: WindUI")
+    ChatSystem("AveraHub CDID loaded! UI: WindUI")
 
-    if getgenv and getgenv().Zentara_AutoFarm then
-        getgenv().Zentara_AutoFarm = false
+    if getgenv and getgenv().Avera_AutoFarm then
+        getgenv().Avera_AutoFarm = false
         task.spawn(function()
             task.wait(2)
             if ToggleAutofarmCallback then
@@ -8786,23 +8786,23 @@ local function main()
         if playSound then playSound("OpenAfterIntro") end
     end)
 
-    if getgenv().ZentaraAutoRejoin then
+    if getgenv().AveraAutoRejoin then
         task.spawn(function()
             local rejoinWait = 2 * 60 * 60
-            WindUI:Notify({ Title = "ZentaraHub", Content = "Auto Rejoin is enabled. You will automatically return to the lobby in 2 hours.", Duration = 8 })
+            WindUI:Notify({ Title = "AveraHub", Content = "Auto Rejoin is enabled. You will automatically return to the lobby in 2 hours.", Duration = 8 })
             task.wait(rejoinWait)
 
             pcall(function()
-                WindUI:Notify({ Title = "ZentaraHub System", Content = "2 Hours reached! Returning to lobby to prevent disconnects...", Duration = 10 })
+                WindUI:Notify({ Title = "AveraHub System", Content = "2 Hours reached! Returning to lobby to prevent disconnects...", Duration = 10 })
             end)
 
             task.wait(3)
 
             pcall(function()
                 if queue_on_teleport then
-                    local currentKey = tostring(getgenv().ZentaraKey or "")
-                    local plan = tostring(getgenv().ZentaraPlan or "FREE")
-                    local autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().ZentaraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n", currentKey, plan)
+                    local currentKey = tostring(getgenv().AveraKey or "")
+                    local plan = tostring(getgenv().AveraPlan or "FREE")
+                    local autoExecStub = string.format("getgenv().AZ_LOADED = false\r\ngetgenv().AveraKey = %q\r\ngetgenv().AutoPrivateServerEnabled = true\r\ngetgenv().AZHUBDEBUG_PLAN = %q\r\n", currentKey, plan)
                     queue_on_teleport(autoExecStub)
                 end
                 game:GetService("TeleportService"):Teleport(9508940498, game.Players.LocalPlayer)
@@ -8813,5 +8813,5 @@ end
 local initialized, initializationError = xpcall(main, debug.traceback)
 if not initialized then
     Session:Destroy()
-    warn("[Zentara CDID] Initialization failed: " .. tostring(initializationError))
+    warn("[Avera CDID] Initialization failed: " .. tostring(initializationError))
 end
